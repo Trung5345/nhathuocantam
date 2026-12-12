@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Báo cáo đồ án Laravel · Nhà thuốc An Tâm</title>
+<style>
+@page {
+    size: A4;
+    margin: 16mm;
+    @bottom-right { content: counter(page) " / " counter(pages); color: #425c53; font-size: 10px; }
+}
+* { box-sizing: border-box; }
+html { font-family: "Segoe UI", Arial, sans-serif; color: #202d2a; line-height: 1.42; font-size: 13px; }
+body { margin: 0; }
+.page { break-after: page; }
+@media screen { body { max-width: 210mm; margin: auto; } .page { padding: 16mm; } }
+.page:last-child { break-after: auto; }
+p { margin: 8px 0 13px; }
+h1, h2, h3 { color: #124e42; line-height: 1.16; }
+h1 { font-size: 40px; margin: 10px 0; letter-spacing: -1.3px; }
+h2 { font-size: 25px; margin: 14px 0 10px; letter-spacing: -.45px; }
+h3 { font-size: 17px; margin: 15px 0 6px; }
+.kicker { text-transform: uppercase; color: #156453; letter-spacing: .07em; font-weight: 700; border-top: 4px solid #13735f; padding-top: 12px; }
+.subtitle { font-size: 18px; color: #345e53; }
+.inset { color: #345e53; border-left: 3px solid #8eb7a8; padding: 2px 12px; margin-bottom: 20px; }
+.diagram { border: 1px solid #c7dacf; border-radius: 9px; padding: 10px; }
+svg { width: 100%; display: block; font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; fill: #23322e; }
+.erd { font-size: 13px; }
+.box-title { font-weight: 700; fill: #155746; }
+.connect { fill: none; stroke: #527f70; stroke-width: 1.6; }
+.actor circle, .actor path { fill: none; stroke: #305e52; stroke-width: 2; }
+.actor text { text-anchor: middle; font-weight: 600; }
+.caption, figcaption { font-size: 12px; color: #425c53; margin: 7px 0 11px; }
+ul, ol { padding-left: 20px; margin-top: 6px; }
+li { margin-bottom: 6px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 8px 9px; border: 1px solid #d5e4dd; text-align: left; vertical-align: top; }
+th { background: #e9f3ee; color: #124e42; }
+figure { margin: 14px 0; }
+figure img { width: 100%; display: block; border: 1px solid #d5e4dd; border-radius: 8px; }
+.screenshot-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; align-items: start; }
+.screenshot-grid figure { margin: 0; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.compare figure { margin: 7px 0; }
+.hero-grid { grid-template-columns: 3.15fr 1fr; }
+</style></head>
+<body>
+<section class="page">
+<p class="kicker">Báo cáo đồ án Laravel</p>
+<h1>Nhà thuốc An Tâm</h1>
+<p class="subtitle">Website mô phỏng bán thuốc không kê đơn và sản phẩm chăm sóc sức khỏe</p>
+<p>Đồ án kết nối cửa hàng trực tuyến với nghiệp vụ nội bộ. Khách tìm sản phẩm, đặt đơn COD, theo dõi giao hàng và gửi yêu cầu tư vấn hoặc đổi trả. Nhân viên xử lý đơn, theo dõi hạn theo lô và ghi nhận hàng trả. Dược sĩ tra cứu dữ liệu, tiếp nhận và phản hồi yêu cầu. Quản trị viên quản lý danh mục, hàng hóa, khuyến mãi, tài khoản và báo cáo.</p>
+<p class="inset">Laravel 12 · Eloquent ORM · SQLite · Blade · Bootstrap 5 · Laravel Reverb</p>
+<h2>Kiến trúc và phạm vi</h2>
+<ul>
+<li>Routes xác định màn hình và hành động. Middleware kiểm tra đăng nhập và vai trò. Policy kiểm tra quyền xem theo đơn hoặc yêu cầu.</li>
+<li>Controller xác thực đầu vào, gọi Eloquent và trả Blade hoặc JSON. Giao dịch cơ sở dữ liệu giữ nhất quán giữa đơn, lô kho và lịch sử.</li>
+<li>Thông báo được lưu trong cơ sở dữ liệu và chuyển qua kênh riêng theo tài khoản. Giao diện hiển thị hộp thông báo và toast khi có sự kiện.</li>
+<li>Đơn COD, hoàn tiền và dữ liệu mẫu dùng để trình diễn. Thư đặt lại mật khẩu trong cấu hình demo sử dụng mailer log.</li>
+</ul>
+<h2>Các bước trình diễn</h2>
+<ol>
+<li>Đăng nhập bằng các tài khoản demo trong README. Mở cửa sổ riêng cho từng vai trò để nhìn thấy toast theo thời gian thực.</li>
+<li>Quản trị viên thêm danh mục, tạo sản phẩm thuộc danh mục, tải ảnh, tìm sản phẩm, sửa và xóa dữ liệu thử.</li>
+<li>Khách đặt đơn COD. Nhân viên xác nhận và chuyển sang đang giao. Demo giao thất bại rồi nhận lại ở kho để đối chiếu tồn khả dụng.</li>
+<li>Khách gửi yêu cầu kèm tệp. Dược sĩ tiếp nhận, yêu cầu bổ sung và phản hồi. Quản trị viên xem nhật ký phân quyền và xuất báo cáo.</li>
+</ol>
+</section>
+<section class="page">
+<p class="kicker">Thiết kế dữ liệu</p><h2>ERD các bảng nghiệp vụ chính</h2>
+<div class="diagram"><svg viewBox="0 0 865 396" role="img" aria-label="ERD các bảng nghiệp vụ chính"><g class="erd"><path class="connect" d="M190 48H320V106"/><text x="195" y="43" font-size="11">1</text><text x="325" y="102" font-size="11">N</text><path class="connect" d="M414 147H451"/><text x="418" y="143" font-size="11">1</text><text x="437" y="143" font-size="11">N</text><path class="connect" d="M638 147H675"/><text x="643" y="143" font-size="11">N</text><text x="661" y="143" font-size="11">1</text><path class="connect" d="M767 89V106"/><text x="771" y="101" font-size="11">1</text><text x="783" y="103" font-size="11">N</text><path class="connect" d="M105 89V106"/><text x="109" y="101" font-size="11">1</text><text x="121" y="103" font-size="11">N</text><path class="connect" d="M766 188V224"/><text x="770" y="201" font-size="11">1</text><text x="770" y="222" font-size="11">N</text><path class="connect" d="M320 188V224"/><text x="324" y="201" font-size="11">1</text><text x="324" y="222" font-size="11">N</text><path class="connect" d="M377 188V204H545V224"/><text x="364" y="202" font-size="11">1</text><text x="549" y="222" font-size="11">0..1</text><path class="connect" d="M30 89V96H1V349H227"/><text x="35" y="101" font-size="11">1</text><text x="214" y="345" font-size="11">N</text><path class="connect" d="M414 349H451"/><text x="418" y="345" font-size="11">1</text><text x="437" y="345" font-size="11">N</text><rect x="3" y="7" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="14" y="27" class="box-title">users</text><text x="14" y="47">PK id</text><text x="14" y="63">role, email</text><rect x="675" y="7" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="686" y="27" class="box-title">categories</text><text x="686" y="47">PK id</text><text x="686" y="63">name</text><rect x="227" y="106" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="238" y="126" class="box-title">orders</text><text x="238" y="146">PK id · FK user_id</text><text x="238" y="162">status, total</text><rect x="451" y="106" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="462" y="126" class="box-title">order_items</text><text x="462" y="146">PK id · FK order_id</text><text x="462" y="162">FK product_id, quantity</text><rect x="675" y="106" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="686" y="126" class="box-title">products</text><text x="686" y="146">PK id · FK category_id</text><text x="686" y="162">sku, stock, product_type</text><rect x="3" y="106" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="14" y="126" class="box-title">notifications</text><text x="14" y="146">PK id (UUID)</text><text x="14" y="162">notifiable_type</text><text x="14" y="178">notifiable_id</text><rect x="227" y="224" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="238" y="244" class="box-title">order_status_updates</text><text x="238" y="264">PK id · FK order_id</text><text x="238" y="280">FK user_id, status</text><rect x="451" y="224" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="462" y="244" class="box-title">order_returns</text><text x="462" y="264">PK id · FK order_id (unique)</text><text x="462" y="280">status, refund_amount</text><rect x="675" y="224" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="686" y="244" class="box-title">stock_batches</text><text x="686" y="264">PK id · FK product_id</text><text x="686" y="280">lot_number, expires_on</text><text x="686" y="296">quantity</text><rect x="227" y="308" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="238" y="328" class="box-title">consultations</text><text x="238" y="348">PK id · FK user_id</text><text x="238" y="364">FK assigned_to, workflow_status</text><rect x="451" y="308" width="187" height="82" rx="8" fill="#f6fbf8" stroke="#8cb4a7"/><text x="462" y="328" class="box-title">consultation_messages</text><text x="462" y="348">PK id · FK consultation_id</text><text x="462" y="364">FK user_id, kind, attachment</text></g></svg></div>
+<p class="caption">PK là khóa chính, FK là khóa ngoại. 1–N thể hiện quan hệ một–nhiều. Mỗi đơn có tối đa một yêu cầu đổi trả. Bảng thông báo dùng cặp trường định danh đa hình của Laravel.</p>
+<p>Danh mục và sản phẩm là cặp bảng trình diễn CRUD. Sản phẩm có thể có nhiều ảnh hoặc lô. Lịch sử xuất nhập nối sản phẩm và đơn để truy vết tồn khi giao thất bại hoặc trả hàng. Trường <code>assigned_to</code> tham chiếu tài khoản dược sĩ đang phụ trách.</p>
+<h2>Luồng giao hàng và đổi trả</h2>
+<ul>
+<li>Đặt đơn giữ tồn theo lô còn hạn, ưu tiên lô hết hạn sớm. Nhân viên xác nhận, giao và hoàn tất đơn. Nếu giao thất bại, tồn chỉ được cộng lại khi kho xác nhận đã nhận hàng.</li>
+<li>Với đơn đã hoàn tất, khách có thể gửi yêu cầu đổi trả. Nhân viên duyệt, xác nhận nhận hàng, chọn nhập lại nếu đủ điều kiện và ghi nhận số tiền hoàn mô phỏng.</li>
+<li>Báo cáo quản trị tính tổng giá trị đơn hoàn tất theo ngày, trước hoàn tiền.</li>
+</ul>
+</section>
+<section class="page">
+<p class="kicker">Thiết kế chức năng</p><h2>UML Use Case của bốn vai trò</h2>
+<div class="diagram"><svg viewBox="0 0 880 520" role="img" aria-label="UML Use Case của bốn vai trò"><rect x="169" y="6" width="542" height="505" rx="15" fill="#f6fbf8" stroke="#8cb4a7"/><text x="185" y="29" class="box-title">Hệ thống Nhà thuốc An Tâm</text><g class="actor"><circle cx="83" cy="82" r="8"/><path d="M83 90v25m-14 -16h28m-14 16l-10 13m10 -13l10 13"/><text x="83" y="146">Khách hàng</text></g><path class="connect" d="M103 102L241 80"/><ellipse cx="440" cy="80" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="84" text-anchor="middle">Đặt và theo dõi đơn</text><path class="connect" d="M103 102L241 124"/><ellipse cx="440" cy="124" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="128" text-anchor="middle">Gửi đơn thuốc hoặc yêu cầu đổi trả</text><g class="actor"><circle cx="795" cy="197" r="8"/><path d="M795 205v25m-14 -16h28m-14 16l-10 13m10 -13l10 13"/><text x="795" y="261">Nhân viên</text></g><path class="connect" d="M775 217L639 195"/><ellipse cx="440" cy="195" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="199" text-anchor="middle">Xác nhận đơn, giao và nhận lại hàng</text><path class="connect" d="M775 217L639 239"/><ellipse cx="440" cy="239" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="243" text-anchor="middle">Quản lý lô kho, xử lý đổi trả</text><g class="actor"><circle cx="83" cy="312" r="8"/><path d="M83 320v25m-14 -16h28m-14 16l-10 13m10 -13l10 13"/><text x="83" y="376">Dược sĩ</text></g><path class="connect" d="M103 332L241 310"/><ellipse cx="440" cy="310" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="314" text-anchor="middle">Tra cứu sản phẩm và hoạt chất</text><path class="connect" d="M103 332L241 354"/><ellipse cx="440" cy="354" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="358" text-anchor="middle">Tiếp nhận, bàn giao và phản hồi tư vấn</text><g class="actor"><circle cx="795" cy="427" r="8"/><path d="M795 435v25m-14 -16h28m-14 16l-10 13m10 -13l10 13"/><text x="795" y="491">Quản trị viên</text></g><path class="connect" d="M775 447L639 425"/><ellipse cx="440" cy="425" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="429" text-anchor="middle">CRUD danh mục và sản phẩm</text><path class="connect" d="M775 447L639 469"/><ellipse cx="440" cy="469" rx="199" ry="18" fill="white" stroke="#8cb4a7"/><text x="440" y="473" text-anchor="middle">Phân quyền và xuất báo cáo CSV</text></svg></div>
+<p>Đăng nhập, đăng xuất, cập nhật hồ sơ, đổi mật khẩu và đọc thông báo là chức năng chung. Khách chưa đăng nhập có thể xem cửa hàng và dùng giỏ hàng. Đặt đơn và gửi tư vấn yêu cầu tài khoản khách hàng.</p>
+<p>Dược sĩ có danh sách ca phụ trách. Trả ca hoặc đổi vai trò dược sĩ sẽ mở lại quyền tiếp nhận cho dược sĩ khác. Yêu cầu đang chờ bổ sung tiếp tục cho khách gửi thông tin.</p>
+</section>
+<section class="page">
+<p class="kicker">Ảnh chụp giao diện</p><h2>Cửa hàng và màn hình di động</h2>
+<div class="screenshot-grid hero-grid"><figure><img src="anh/trang-chu.png" alt="Trang chủ ở màn hình máy tính."><figcaption>Trang chủ ở màn hình máy tính.</figcaption></figure><figure><img src="anh/mobile.png" alt="Trang chủ ở chiều rộng 390 px."><figcaption>Trang chủ ở chiều rộng 390 px.</figcaption></figure></div>
+<h2>Khu vực khách hàng</h2><figure><img src="anh/khach-hang.png" alt="Tổng quan tài khoản khách hàng và lối vào đơn hàng, tư vấn, hồ sơ."><figcaption>Tổng quan tài khoản khách hàng và lối vào đơn hàng, tư vấn, hồ sơ.</figcaption></figure>
+</section>
+<section class="page">
+<p class="kicker">Ảnh chụp giao diện</p><h2>Khu vực nghiệp vụ nội bộ</h2>
+<div class="compare"><figure><img src="anh/nhan-vien.png" alt="Nhân viên theo dõi đơn, tồn kho và yêu cầu đổi trả."><figcaption>Nhân viên theo dõi đơn, tồn kho và yêu cầu đổi trả.</figcaption></figure><figure><img src="anh/duoc-si.png" alt="Dược sĩ theo dõi hàng chờ tư vấn và tra cứu thuốc."><figcaption>Dược sĩ theo dõi hàng chờ tư vấn và tra cứu thuốc.</figcaption></figure></div>
+<h2>Khu vực quản trị</h2><figure><img src="anh/quan-tri.png" alt="Quản trị viên xem tổng quan và điều hướng đến các chức năng quản lý."><figcaption>Quản trị viên xem tổng quan và điều hướng đến các chức năng quản lý.</figcaption></figure>
+</section>
+<section class="page">
+<p class="kicker">Kiểm chứng đồ án</p><h2>Đối chiếu bảng chấm</h2>
+<table><thead><tr><th>Tiêu chí</th><th>Minh chứng trong đồ án</th></tr></thead><tbody>
+<tr><td>CRUD hai bảng liên quan</td><td>Danh mục và sản phẩm có thêm, xem danh sách, sửa, xóa. <code>products.category_id</code> liên kết với <code>categories.id</code>.</td></tr>
+<tr><td>Xác thực và phân quyền</td><td>Đăng nhập, đăng xuất và dashboard riêng cho Admin, User, Staff, Pharmacist. Kiểm thử truy cập sai vai trò và đơn/tệp của người khác.</td></tr>
+<tr><td>Tìm kiếm, phân trang, validation</td><td>Danh mục cửa hàng, sản phẩm quản trị, kho và đơn hàng hỗ trợ tìm hoặc lọc và phân trang. Controller kiểm tra dữ liệu biểu mẫu phía máy chủ.</td></tr>
+<tr><td>Công nghệ Laravel</td><td>Eloquent cho quan hệ và truy vấn. Migration tạo lược đồ, seeder cấp dữ liệu demo. Nghiệp vụ tổ chức theo Controller, Middleware, Policy, Blade.</td></tr>
+<tr><td>Giao diện responsive</td><td>Bootstrap 5, layout Blade dùng chung, CSS theo breakpoint và bảng cuộn ngang khi cần. Báo cáo có ảnh khung nhìn di động.</td></tr>
+<tr><td>Báo cáo và thuyết trình</td><td>Báo cáo có mô tả, ERD, UML Use Case và ảnh. Phần trình bày và trả lời vấn đáp được đánh giá khi bảo vệ.</td></tr>
+<tr><td>Upload, AJAX, API, tối ưu</td><td>Tải ảnh sản phẩm và đính kèm đơn thuốc. AJAX cho giỏ hàng, chọn phường/xã và thông báo. Route <code>/tinh-thanh</code> gọi Province Open API và có cache. Checkout dùng bộ mã địa phương đi kèm dự án. Tải quan hệ trước, phân trang và khóa giao dịch cho dữ liệu nghiệp vụ.</td></tr>
+</tbody></table>
+<h3>Câu hỏi vấn đáp</h3>
+<ul>
+<li>Tại sao xóa danh mục có sản phẩm bị chặn? Khóa ngoại giữ nhất quán và biểu mẫu trả lỗi để người dùng chuyển sản phẩm trước.</li>
+<li>Tại sao giao thất bại và kho nhận lại là hai trạng thái? Hàng vẫn ở khâu vận chuyển cho đến khi kho xác nhận nhận lại.</li>
+<li>Tại sao dùng cả cơ sở dữ liệu và WebSocket cho thông báo? Cơ sở dữ liệu giữ lịch sử, WebSocket đẩy toast ngay khi người dùng đang mở web.</li>
+</ul>
+</section>
+</body>
+</html>

@@ -2,6 +2,10 @@
 
 return [
 
+    'ollama' => [
+        'consultation_model' => env('OLLAMA_CONSULTATION_MODEL'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services
