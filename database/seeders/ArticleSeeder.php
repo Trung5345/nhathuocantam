@@ -81,6 +81,10 @@ class ArticleSeeder extends Seeder
             }
         }
 
+        foreach (require database_path('data/seasonal-health-guides.php') as $slug => $guide) {
+            Article::firstOrCreate(['slug' => $slug], $guide + ['published' => true]);
+        }
+
         foreach (config('health-news') as $slug => $news) {
             Article::firstOrCreate(
                 ['slug' => $slug],

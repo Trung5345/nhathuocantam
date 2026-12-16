@@ -34,7 +34,7 @@
     </article></div>
 </div>
 @can('process', $order)
-    @if ($order->status->next())
+    @if ($order->status->next() && Gate::allows('perform-work'))
         <section class="form-panel mt-4">
             <h2>Cập nhật trạng thái</h2>
             <form method="post" action="{{ route($ops.'.orders.update', $order) }}" class="d-grid gap-3">

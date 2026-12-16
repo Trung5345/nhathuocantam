@@ -20,12 +20,14 @@ class ShopTest extends TestCase
     public function test_search_handles_vietnamese_and_paginated_results(): void
     {
         $this->seed();
+        $this->addCatalogPhoto(...Product::all());
 
-        $this->get('/')->assertOk()->assertSee('page=2')
+        $this->get('/')->assertOk()->assertSee('Xem danh mục')
             ->assertSee('data-bs-interval="2000"', false)
             ->assertSee('Thanh toán khi nhận hàng')
             ->assertSee('Gửi yêu cầu tư vấn');
         $this->get('/?page=2')->assertOk()->assertSee('Viên ngậm thảo mộc');
+        $this->get(route('products.index'))->assertOk()->assertSee('page=2');
         $this->get('/?q=khau+trang')->assertOk()->assertSee('Khẩu trang 4 lớp')->assertDontSee('Bộ sơ cứu gia đình');
         $this->get('/?q=%25')->assertOk()->assertSee('Không tìm thấy sản phẩm phù hợp');
     }
@@ -66,6 +68,7 @@ class ShopTest extends TestCase
             ]);
         }
 
+        $this->addCatalogPhoto(...Product::all());
         $filters = ['q' => 'duong da mau', 'brand' => $brands->take(2)->pluck('id')->all()];
         $this->get(route('products.index', $filters + ['price_range' => '100k-300k']))->assertOk()
             ->assertSee('Dưỡng da mẫu B')->assertSee('Dưỡng da mẫu C')->assertDontSee('Dưỡng da mẫu A')
@@ -192,7 +195,7 @@ class ShopTest extends TestCase
         $this->assertSame('Thành phố Hà Nội', $order->province);
         $this->assertSame('Phường Ba Đình', $order->ward);
         $this->get(route('orders.show', $order))->assertOk()
-            ->assertSee($product->imageUrl(), false)->assertSee('12 Đường Mẫu, Phường Ba Đình, Thành phố Hà Nội');
+            ->assertSee($product->refresh()->imageUrl(), false)->assertSee('12 Đường Mẫu, Phường Ba Đình, Thành phố Hà Nội');
 
         $product->delete();
         $this->get(route('orders.show', $order))->assertOk()->assertSee($product->name)->assertSee('images/catalog-general.webp');

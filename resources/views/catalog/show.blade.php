@@ -11,8 +11,8 @@
 <article class="detail-panel row g-4">
     <div class="col-md-5">
         <div class="product-media detail-media">
-            <img data-gallery-main src="{{ $photoUrls[0] ?? $product->photoPlaceholderUrl() }}" alt="{{ $photoUrls ? $product->name : 'Chưa có ảnh bao bì của '.$product->name }}" width="640" height="640">
-            @if ($photoUrls === [] && ! $product->packaging_reference_url)<span class="product-image-note">Chưa có ảnh bao bì</span>@endif
+            <img data-gallery-main src="{{ $photoUrls[0] ?? $product->photoPlaceholderUrl() }}" alt="{{ $photoUrls ? $product->name : 'Chưa có ảnh sản phẩm của '.$product->name }}" width="640" height="640">
+            @if ($photoUrls === [] && ! $product->packaging_reference_url)<span class="product-image-note">Chưa có ảnh sản phẩm</span>@endif
             @include('catalog.packaging-reference', ['hasPhoto' => $photoUrls !== []])
         </div>
         @if (count($photoUrls) > 1)

@@ -2,6 +2,7 @@
 @section('title', 'Số lô và tồn kho · An Tâm')
 @section('content')
 @php($ops = request()->routeIs('admin.*') ? 'admin' : 'staff')
+@php($canPerformWork = Gate::allows('perform-work'))
 
 <a class="back-link" href="{{ route($ops.'.inventory.index') }}">Về danh sách kho</a>
 <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
@@ -9,6 +10,7 @@
     <div><h1 class="text-break">{{ $product->name }}</h1><span class="text-secondary">{{ $product->product_type->label() }} @if ($product->registration_number) · {{ $product->registration_number }} @endif</span></div>
 </div>
 <p class="text-secondary">{{ $product->sku }} · Tổng tồn {{ $product->stock }} · Có thể bán {{ $product->sellableStock() }} · Chưa theo lô {{ $legacyStock }}</p>
+@if ($canPerformWork)
 <div class="row g-3 mt-1">
     <div class="col-lg-6"><section class="order-panel h-100">
         <h2>Nhập kho</h2>
@@ -40,20 +42,21 @@
         </form>
     </section></div>
 </div>
+@endif
 
 <h2 class="h4 mt-4">Số lô và hạn sử dụng</h2>
 <div class="table-responsive table-panel">
     <table class="table align-middle mb-0">
-        <thead><tr><th>Số lô</th><th>Hạn sử dụng</th><th>Số lượng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <thead><tr><th>Số lô</th><th>Hạn sử dụng</th><th>Số lượng</th><th>Trạng thái</th>@if ($canPerformWork)<th>Thao tác</th>@endif</tr></thead>
         <tbody>
         @forelse ($batches as $batch)
             <tr>
                 <td>{{ $batch->lot_number }}</td><td>{{ $batch->expires_on->format('d/m/Y') }}</td><td>{{ $batch->quantity }}</td>
                 <td>{{ $batch->expires_on->toDateString() < $today ? 'Hết hạn' : 'Còn hạn' }}</td>
-                <td><a class="btn btn-sm btn-outline-shop text-nowrap" href="{{ route($ops.'.inventory.batches.edit', [$product, $batch]) }}">Sửa lô</a></td>
+                @if ($canPerformWork)<td><a class="btn btn-sm btn-outline-shop text-nowrap" href="{{ route($ops.'.inventory.batches.edit', [$product, $batch]) }}">Sửa lô</a></td>@endif
             </tr>
         @empty
-            <tr><td colspan="5">Sản phẩm chưa có lô.</td></tr>
+            <tr><td colspan="{{ $canPerformWork ? 5 : 4 }}">Sản phẩm chưa có lô.</td></tr>
         @endforelse
         </tbody>
     </table>

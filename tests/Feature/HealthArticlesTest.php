@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
+use App\Models\Product;
+use App\Services\CatalogImport;
 use Database\Seeders\ArticleSeeder;
+use Database\Seeders\SeasonalStockSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -87,6 +90,93 @@ class HealthArticlesTest extends TestCase
             ->assertDontSee('images/articles/huong-dan-cu.webp');
     }
 
+    public function test_homepage_featured_health_guides_link_to_published_articles_with_sources(): void
+    {
+        $this->seed(ArticleSeeder::class);
+        $homepage = $this->get(route('home'))->assertOk();
+
+        foreach ([
+            'tay-chan-mieng' => 'https://www.cdc.gov/hand-foot-mouth/default.html',
+            'viem-mang-nao-mo-cau' => 'https://www.cdc.gov/meningococcal/about/index.html',
+            'cum-mua' => 'https://www.who.int/news-room/fact-sheets/detail/influenza-%28seasonal%29',
+            'sot-xuat-huyet' => 'https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue',
+        ] as $slug => $source) {
+            $url = route('articles.show', $slug);
+            $homepage->assertSee($url);
+            $this->get($url)->assertOk()->assertSee('id="noi-dung-4"', false)->assertSee($source);
+        }
+    }
+
+    public function test_seasonal_tabs_show_only_their_curated_catalog_products(): void
+    {
+        $this->seed();
+        $this->seed(ArticleSeeder::class);
+        $import = app(CatalogImport::class);
+        $selectedSkus = ['REF-LIFEBUOY-VIT10-450', 'REF-SOFFELL-CAM-80', 'OMRON-MC-246', 'OMRON-MC-720'];
+        $rows = collect($import->read(database_path('data/catalog.json')))->whereIn('sku', $selectedSkus)->values()->all();
+        $import->import($rows);
+
+        $inStock = Product::where('sku', 'REF-LIFEBUOY-VIT10-450')->firstOrFail();
+        $inStock->update(['online_enabled' => true, 'stock' => 10]);
+        $expired = Product::where('sku', 'OMRON-MC-246')->firstOrFail();
+        $expired->update(['online_enabled' => true, 'stock' => 10, 'compare_at_price' => $expired->price + 10000]);
+        $expired->batches()->create(['lot_number' => 'EXPIRED', 'expires_on' => '2000-01-01', 'quantity' => 10]);
+        $outOfStock = Product::where('sku', 'OMRON-MC-720')->firstOrFail();
+        $outOfStock->update(['online_enabled' => true]);
+
+        $homepage = $this->get(route('home'))->assertOk()
+            ->assertSee('Nước rửa tay Lifebuoy Vitamin+')
+            ->assertDontSee('Xịt xua muỗi Soffell hương cam 80 ml')
+            ->assertDontSee('product-guide-note', false)
+            ->assertSee('home-health-products', false);
+        $groups = $homepage->viewData('healthProductGroups');
+        foreach (['products', 'offers', 'bestsellers'] as $section) {
+            foreach ($homepage->viewData($section) as $product) {
+                $this->assertTrue($product->canBuyOnline());
+                $this->assertGreaterThan(0, $product->sellableStock());
+            }
+        }
+
+        foreach (Product::whereIn('sku', $selectedSkus)->get() as $product) {
+            $this->assertNotEmpty($product->photoUrls());
+            $this->get(route('products.index', ['q' => $product->sku]))->assertOk()->assertSee($product->imageUrl());
+        }
+        $this->get(route('products.index', ['q' => $expired->sku]))->assertOk()->assertSee('Hết hàng');
+        $this->get(route('products.index', ['q' => $outOfStock->sku]))->assertOk()->assertSee('Hết hàng');
+
+        $this->assertSame(['REF-LIFEBUOY-VIT10-450'], $groups->get('tay-chan-mieng')->pluck('sku')->all());
+        $this->assertSame([], $groups->get('viem-mang-nao-mo-cau')->pluck('sku')->all());
+        $this->assertSame(['REF-LIFEBUOY-VIT10-450'], $groups->get('cum-mua')->pluck('sku')->all());
+        $this->assertSame([], $groups->get('sot-xuat-huyet')->pluck('sku')->all());
+
+        $this->seed(SeasonalStockSeeder::class);
+        $this->seed(SeasonalStockSeeder::class);
+
+        $groups = $this->get(route('home'))->assertOk()
+            ->assertDontSee('Hiện chưa có sản phẩm còn hàng cho chủ đề này.')
+            ->viewData('healthProductGroups');
+        foreach (config('health-articles.seasonal-products') as $slug => $skus) {
+            $this->assertSame(array_values(array_diff($skus, ['AT-012'])), $groups->get($slug)->pluck('sku')->all());
+        }
+        $this->assertSame(10, $inStock->fresh()->stock);
+        $this->assertSame(24, $outOfStock->fresh()->stock);
+        $expired->refresh()->loadSellableStock();
+        $this->assertSame(24, $expired->sellableStock());
+
+        foreach (['tay chân miệng', 'Benh tay chan mieng'] as $term) {
+            $results = $this->get(route('products.index', ['q' => $term]))->assertOk()
+                ->assertSee('Sản phẩm liên quan đến Tay chân miệng')
+                ->assertSee(route('articles.show', 'tay-chan-mieng'))
+                ->viewData('products');
+            $this->assertEqualsCanonicalizing(config('health-articles.seasonal-products.tay-chan-mieng'),
+                $results->pluck('sku')->all());
+        }
+        $this->getJson(route('products.suggestions', ['q' => 'tay chan mieng']))
+            ->assertOk()->assertJsonCount(2)->assertJsonFragment(['name' => $expired->name]);
+        $this->get(route('products.index', ['q' => 'tay chân miệng', 'type' => 'otc']))
+            ->assertOk()->assertSee('Không tìm thấy sản phẩm phù hợp.');
+    }
+
     public function test_reseeding_upgrades_original_sample_text_and_keeps_editorial_changes(): void
     {
         $this->seed(ArticleSeeder::class);
@@ -103,6 +193,6 @@ class HealthArticlesTest extends TestCase
         $this->assertSame($newBody, $respiratory->fresh()->body);
         $this->assertSame('Nội dung quản trị viên đã chỉnh sửa.', $skin->fresh()->body);
         $this->assertFalse($skin->fresh()->published);
-        $this->assertDatabaseCount('articles', 10);
+        $this->assertDatabaseCount('articles', 14);
     }
 }

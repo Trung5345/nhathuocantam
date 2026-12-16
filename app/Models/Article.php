@@ -12,6 +12,19 @@ class Article extends Model
 
     public function coverImage(): ?string
     {
-        return config('health-articles.photos.'.$this->slug) ? 'images/articles/pexels/'.$this->slug.'.webp' : null;
+        if ($this->cover_path) {
+            return route('articles.cover', $this, absolute: false);
+        }
+
+        $photoKey = $this->coverPhotoKey();
+
+        return $photoKey ? 'images/articles/pexels/'.$photoKey.'.webp' : null;
+    }
+
+    public function coverPhotoKey(): ?string
+    {
+        $photoKey = config('health-articles.covers.'.$this->slug, $this->slug);
+
+        return config('health-articles.photos.'.$photoKey) ? $photoKey : null;
     }
 }

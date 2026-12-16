@@ -9,8 +9,8 @@ class CatalogSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            UserSeeder::class, CategorySeeder::class, BrandSeeder::class, ProductSeeder::class,
-            ProductBatchSeeder::class, OrderSeeder::class, ConsultationSeeder::class,
+            UserSeeder::class, CategorySeeder::class, BrandSeeder::class, ProductSeeder::class, CatalogSubcategorySeeder::class,
+            ProductBatchSeeder::class, SeasonalStockSeeder::class, OrderSeeder::class, ConsultationSeeder::class,
         ]);
     }
 }

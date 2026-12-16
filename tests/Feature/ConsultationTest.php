@@ -21,6 +21,7 @@ class ConsultationTest extends TestCase
         Storage::fake('local');
         $customer = User::where('role', 'user')->firstOrFail();
         $pharmacist = User::where('role', 'pharmacist')->firstOrFail();
+        $this->startWorkShift($pharmacist);
 
         $this->actingAs($customer)->get(route('consultations.create'))->assertOk();
         $this->post(route('consultations.store'), ['subject' => 'Thiếu nội dung'])->assertSessionHasErrors('message');
@@ -60,6 +61,7 @@ class ConsultationTest extends TestCase
         $admin = User::where('role', 'admin')->firstOrFail();
         $first = User::where('role', 'pharmacist')->firstOrFail();
         $second = User::factory()->create(['role' => 'pharmacist']);
+        $this->startWorkShift($first, $second);
         $case = Consultation::create(['user_id' => $customer->id, 'subject' => 'Ca cần bàn giao', 'message' => 'Nội dung']);
         $claim = route('pharmacist.consultations.claim', $case);
         $release = route('pharmacist.consultations.release', $case);
@@ -99,6 +101,7 @@ class ConsultationTest extends TestCase
         $customer = User::factory()->create();
         $assigned = User::factory()->create(['role' => 'pharmacist']);
         $other = User::factory()->create(['role' => 'pharmacist']);
+        $this->startWorkShift($assigned, $other);
         $case = Consultation::create(['user_id' => $customer->id, 'subject' => 'Ca thử', 'message' => 'Nội dung demo', 'attachment' => 'prescriptions/private.pdf']);
         $case->forceFill(['assigned_to' => $assigned->id, 'workflow_status' => 'processing'])->save();
         $route = route('pharmacist.consultations.summarize', $case);

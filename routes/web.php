@@ -11,6 +11,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeSlideController;
 use App\Http\Controllers\OrderReturnController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PasswordController;
@@ -18,22 +19,29 @@ use App\Http\Controllers\PharmacistCatalogController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StaffInventoryController;
 use App\Http\Controllers\WebNotificationController;
+use App\Http\Controllers\WorkScheduleController;
+use App\Http\Middleware\RequireWorkShift;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::get('/anh-trang-chu/{slide}', [HomeSlideController::class, 'image'])->name('home.slide-image');
 Route::get('/san-pham', [CatalogController::class, 'index'])->name('products.index');
 Route::get('/goi-y-san-pham', [CatalogController::class, 'suggestions'])->middleware('throttle:90,1')->name('products.suggestions');
 Route::get('/san-pham/{product}', [CatalogController::class, 'show'])->name('products.show');
 Route::get('/anh-san-pham/{product}', [CatalogController::class, 'image'])->name('product-image');
 Route::get('/anh-san-pham/{product}/{photo}', [CatalogController::class, 'galleryImage'])->name('product-gallery-image');
 Route::get('/goc-suc-khoe', [ArticleController::class, 'index'])->name('articles.index');
+Route::get('/goc-suc-khoe/{article}/anh-bia', [ArticleController::class, 'cover'])->name('articles.cover');
 Route::get('/goc-suc-khoe/{article:slug}', [ArticleController::class, 'show'])->name('articles.show');
 
 Route::middleware('guest')->group(function () {
     Route::view('/dang-nhap', 'auth.form')->name('login');
     Route::post('/dang-nhap', [AuthController::class, 'login'])->middleware('throttle:8,1')->name('login.store');
     Route::view('/dang-ky', 'auth.form')->name('register');
-    Route::post('/dang-ky', [AuthController::class, 'register'])->middleware('throttle:8,1')->name('register.store');
+    Route::post('/dang-ky', [AuthController::class, 'register'])->middleware('throttle:8,1,register')->block(30, 10)->name('register.store');
+    Route::get('/dang-ky/xac-nhan', [AuthController::class, 'showVerification'])->name('register.verify');
+    Route::post('/dang-ky/xac-nhan', [AuthController::class, 'verifyRegistration'])->middleware('throttle:10,1,register-verify')->block(30, 10)->name('register.confirm');
+    Route::post('/dang-ky/gui-lai-ma', [AuthController::class, 'resendRegistrationCode'])->middleware('throttle:4,1,register-resend')->block(30, 10)->name('register.resend');
     Route::view('/quen-mat-khau', 'auth.forgot-password')->name('password.request');
     Route::post('/quen-mat-khau', [PasswordController::class, 'sendLink'])->middleware('throttle:6,1')->name('password.email');
     Route::get('/dat-lai-mat-khau/{token}', [PasswordController::class, 'showReset'])->name('password.reset');
@@ -87,6 +95,8 @@ Route::get('/tu-van/{consultation}/bo-sung/{message}/tep', [ConsultationControll
 
 Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/', [DashboardController::class, 'admin'])->name('dashboard');
+    Route::get('/anh-trang-chu', [HomeSlideController::class, 'index'])->name('home-slides.index');
+    Route::put('/anh-trang-chu/{slide}', [HomeSlideController::class, 'update'])->name('home-slides.update');
     Route::get('/bao-cao', [DashboardController::class, 'report'])->name('report');
     Route::get('/bao-cao.csv', [DashboardController::class, 'exportRevenue'])->name('report.export');
     Route::resources([
@@ -114,10 +124,13 @@ Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'role:admin'])->g
     Route::get('/tai-khoan/tao', [AdminAccountController::class, 'create'])->name('accounts.create');
     Route::post('/tai-khoan', [AdminAccountController::class, 'store'])->name('accounts.store');
     Route::patch('/tai-khoan/{account}', [AdminAccountController::class, 'update'])->name('accounts.update');
+    Route::resource('lich-lam-viec', WorkScheduleController::class)->parameters(['lich-lam-viec' => 'shift'])
+        ->names('schedule')->except('show');
 });
 
-Route::prefix('duoc-si')->name('pharmacist.')->middleware(['auth', 'role:pharmacist'])->group(function () {
+Route::prefix('duoc-si')->name('pharmacist.')->middleware(['auth', 'role:pharmacist', RequireWorkShift::class])->group(function () {
     Route::get('/', [DashboardController::class, 'pharmacist'])->name('dashboard');
+    Route::get('/lich-lam-viec', [WorkScheduleController::class, 'index'])->name('schedule.index');
     Route::get('/tra-cuu', [PharmacistCatalogController::class, 'index'])->name('catalog.index');
     Route::get('/tra-cuu/{product}', [PharmacistCatalogController::class, 'show'])->name('catalog.show');
     Route::get('/tu-van', [ConsultationController::class, 'index'])->name('consultations.index');
@@ -129,8 +142,9 @@ Route::prefix('duoc-si')->name('pharmacist.')->middleware(['auth', 'role:pharmac
     Route::post('/tu-van/{consultation}/yeu-cau-bo-sung', [ConsultationController::class, 'requestInformation'])->name('consultations.request-info');
 });
 
-Route::prefix('nhan-vien')->name('staff.')->middleware(['auth', 'role:staff'])->group(function () {
+Route::prefix('nhan-vien')->name('staff.')->middleware(['auth', 'role:staff', RequireWorkShift::class])->group(function () {
     Route::get('/', [DashboardController::class, 'staff'])->name('dashboard');
+    Route::get('/lich-lam-viec', [WorkScheduleController::class, 'index'])->name('schedule.index');
     Route::get('/doi-tra', [OrderReturnController::class, 'index'])->name('returns.index');
     Route::patch('/doi-tra/{orderReturn}', [OrderReturnController::class, 'update'])->name('returns.update');
     Route::get('/don-hang', [OrderTrackingController::class, 'index'])->name('orders.index');
@@ -141,7 +155,8 @@ Route::prefix('nhan-vien')->name('staff.')->middleware(['auth', 'role:staff'])->
     Route::post('/kho/{product}/nhap', [StaffInventoryController::class, 'receive'])->name('inventory.receive');
     Route::post('/kho/{product}/xuat', [StaffInventoryController::class, 'issue'])->name('inventory.issue');
     Route::scopeBindings()->group(function () {
-        Route::get('/kho/{product}/lo/{batch}/sua', [StaffInventoryController::class, 'editBatch'])->name('inventory.batches.edit');
+        Route::get('/kho/{product}/lo/{batch}/sua', [StaffInventoryController::class, 'editBatch'])
+            ->can('perform-work')->name('inventory.batches.edit');
         Route::patch('/kho/{product}/lo/{batch}', [StaffInventoryController::class, 'updateBatch'])->name('inventory.batches.update');
     });
 });

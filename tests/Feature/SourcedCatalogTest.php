@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CatalogImport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -21,6 +23,8 @@ class SourcedCatalogTest extends TestCase
             'product_type' => 'prescription', 'online_enabled' => true,
             'source_url' => 'https://example.org/catalog/test', 'source_checked_on' => '2026-12-11',
         ]);
+        $this->get(route('product-image', $product))->assertRedirect(asset('images/catalog-medicine.webp'));
+        $this->addCatalogPhoto($product);
 
         $this->get(route('products.show', $product))->assertOk()
             ->assertSee('Thuốc kê đơn')->assertDontSee('Thêm vào giỏ');
@@ -40,26 +44,37 @@ class SourcedCatalogTest extends TestCase
         $this->actingAs(User::where('role', 'pharmacist')->firstOrFail())
             ->get(route('pharmacist.catalog.index', ['q' => $product->sku]))->assertOk()->assertSee($product->name);
         $this->get(route('pharmacist.catalog.show', $product))->assertOk()->assertSee($product->source_url);
-        $this->get(route('product-image', $product))->assertRedirect(asset('images/catalog-medicine.webp'));
     }
 
     public function test_packaging_reference_is_a_link_until_a_product_photo_is_available(): void
     {
         $importer = app(CatalogImport::class);
         $row = collect($importer->read(database_path('data/catalog.json')))->firstWhere('sku', 'DAV-893100217524');
-        $importer->import([$row]);
+        $importer->import([Arr::except($row, ['image', 'image_source_url', 'image_license', 'image_credit'])]);
         $product = Product::where('sku', $row['sku'])->firstOrFail();
         $reference = $row['packaging_reference_url'];
 
-        foreach ([route('products.show', $product), route('products.index', ['type' => 'otc'])] as $page) {
-            $this->get($page)->assertOk()->assertSee('Xem ảnh bao bì')
-                ->assertSee('href="'.$reference.'"', false)->assertDontSee('src="'.$reference.'"', false);
-        }
+        $catalog = route('products.index', ['type' => 'otc', 'q' => $product->sku]);
+        $suggestions = route('products.suggestions', ['q' => $product->sku]);
+        $this->get($catalog)->assertOk()->assertDontSee(route('products.show', $product));
+        $this->getJson($suggestions)->assertExactJson([]);
+        $this->get(route('products.show', $product))->assertNotFound();
+        $this->seed(\Database\Seeders\DemoAccountSeeder::class);
+        $this->actingAs(User::where('role', 'admin')->firstOrFail())
+            ->get(route('products.show', $product))->assertOk()->assertSee('Xem ảnh bao bì')
+            ->assertSee('href="'.$reference.'"', false)->assertDontSee('src="'.$reference.'"', false);
+        $this->post(route('logout'))->assertRedirect();
 
-        Storage::fake('public')->put('products/approved.webp', 'sample');
-        $product->update(['image' => 'products/approved.webp']);
+        Storage::fake('local')->put('product-images/approved.webp', 'sample');
+        $product->photos()->create(['path' => 'product-images/approved.webp']);
+        $product->unsetRelation('photos');
+        $this->get($catalog)->assertOk()->assertSee(route('products.show', $product));
+        $this->getJson($suggestions)->assertJsonPath('0.name', $product->name);
         $this->get(route('products.show', $product))->assertOk()
             ->assertSee('src="'.$product->imageUrl().'"', false)->assertDontSee('Xem ảnh bao bì');
+        Storage::disk('local')->delete('product-images/approved.webp');
+        $this->getJson($suggestions)->assertExactJson([]);
+        $this->get(route('products.show', $product))->assertNotFound();
     }
 
     public function test_product_information_keeps_source_credit_in_a_disclosure(): void
@@ -71,6 +86,7 @@ class SourcedCatalogTest extends TestCase
             'contraindications' => 'Tránh tiếp xúc với mắt.', 'source_url' => 'https://example.org/product',
             'image_license' => 'CC BY-SA 4.0', 'image_credit' => 'Nguồn ảnh thử',
         ]);
+        $this->addCatalogPhoto($product);
         $page = $this->get(route('products.show', $product))->assertOk()
             ->assertSeeInOrder(['Thông tin sản phẩm', 'Thành phần', 'Aqua', 'Cách sử dụng', 'Lưu ý', 'Nguồn thông tin và ghi công'])
             ->assertSee('href="#san-pham-tac-dung-phu"', false)
@@ -102,11 +118,64 @@ class SourcedCatalogTest extends TestCase
             }
         }
 
+        $acyclovir = Product::where('sku', 'DAV-893100103726')->firstOrFail();
+        $this->get(route('products.index', ['q' => $acyclovir->sku]))->assertOk()
+            ->assertSee($acyclovir->ingredients)
+            ->assertSee($acyclovir->dosage_form)
+            ->assertSee('32.000 ₫')
+            ->assertSee('Giá bán')
+            ->assertDontSee('Chưa có giá')
+            ->assertSee('Chọn mua')
+            ->assertSee(route('products.show', $acyclovir).'#catalog-details-title');
+        $this->get(route('products.show', $acyclovir))->assertOk()
+            ->assertSee($acyclovir->indications)
+            ->assertSee($acyclovir->information_source_url);
+
         $drug = Product::where('sku', 'FDA-70518-4819')->firstOrFail();
         $this->get(route('products.show', $drug))->assertOk()
             ->assertSee('Xem tài liệu hướng dẫn sử dụng')
             ->assertSee('https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=bfc0607a-44d6-410d-bb81-cd5f0f7098e3')
-            ->assertSee('Chưa có thông tin đã đối chiếu.');
+            ->assertSee('tâm thần phân liệt')
+            ->assertSee('bồn chồn khó ngồi yên')
+            ->assertDontSee('Chưa có thông tin đã đối chiếu.');
+
+        $shampoo = Product::where('sku', 'OBF-6001067089315')->firstOrFail();
+        $this->get(route('products.show', $shampoo))->assertOk()
+            ->assertSee('Climbazole')
+            ->assertSee('Làm ướt tóc')
+            ->assertDontSee('Chưa có thông tin đã đối chiếu.');
+    }
+
+    public function test_customer_can_order_a_seeded_otc_product_at_the_displayed_price(): void
+    {
+        $this->seed(\Database\Seeders\CatalogSeeder::class);
+        $product = Product::where('sku', 'DAV-893100109626')->firstOrFail();
+        $outOfStock = Product::where('sku', 'FDA-58602-881')->firstOrFail();
+        $customer = User::where('role', 'user')->firstOrFail();
+        $stock = $product->stock;
+
+        $this->get(route('products.index', ['q' => $outOfStock->sku]))
+            ->assertOk()->assertSee($outOfStock->name)->assertSee('Hết hàng')
+            ->assertDontSee('Chỉ dùng để tra cứu')->assertDontSee('Chọn mua');
+        $this->actingAs($customer);
+        foreach (['DAV-893101112726', 'DAV-893100119426', 'DAV-893100106626'] as $sku) {
+            $restricted = Product::where('sku', $sku)->firstOrFail();
+            $this->postJson(route('cart.add', $restricted), ['quantity' => 1])->assertUnprocessable();
+        }
+        $this->postJson(route('cart.add', $product), ['quantity' => 2])->assertOk();
+        $this->get(route('checkout'))->assertOk()->assertSee($product->name)->assertSee('160.000');
+        $this->post(route('orders.store'), [
+            'recipient' => 'Khách mẫu', 'phone' => '0900000000', 'address' => '12 Đường Mẫu',
+            'province_code' => '01', 'ward_code' => '00004', 'payment_method' => 'cod',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('order_items', ['product_id' => $product->id, 'quantity' => 2, 'price' => 80000]);
+        $this->assertSame(160000, (int) Order::latest('id')->firstOrFail()->total);
+        $this->assertSame($stock - 2, $product->refresh()->stock);
+
+        $this->seed(\Database\Seeders\ProductBatchSeeder::class);
+        $this->assertSame($stock - 2, $product->refresh()->stock);
+        $this->assertSame(1, $product->batches()->count());
     }
 
     public function test_csv_json_upsert_and_bad_rows_do_not_leave_partial_data(): void

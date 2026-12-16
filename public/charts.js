@@ -2,15 +2,19 @@ document.querySelectorAll('[data-revenue-chart]').forEach((canvas) => {
     const rows = JSON.parse(canvas.dataset.revenueChart);
     if (!window.Chart) return;
     const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+    const area = canvas.dataset.chartStyle === 'area';
+    const appearance = area
+        ? { borderColor: '#d84d68', borderWidth: 2.5, backgroundColor: '#f9d4dc', fill: 'origin', tension: .32, pointRadius: 0, pointHoverRadius: 5 }
+        : { backgroundColor: '#0056B3', borderRadius: 6, maxBarThickness: 36 };
     canvas.hidden = false;
     new Chart(canvas, {
-        type: 'bar',
+        type: area ? 'line' : 'bar',
         data: {
             labels: rows.map((row) => row.label),
-            datasets: [{ label: 'Doanh thu', data: rows.map((row) => row.total), backgroundColor: '#0056B3', borderRadius: 6, maxBarThickness: 36 }],
+            datasets: [{ label: 'Doanh thu', data: rows.map((row) => row.total), ...appearance }],
         },
         options: {
-            animation: false, maintainAspectRatio: false, responsive: true,
+            animation: false, maintainAspectRatio: false, responsive: true, interaction: { mode: 'index', intersect: false },
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => currency.format(context.parsed.y) } } },
             scales: { y: { beginAtZero: true, ticks: { callback: (value) => currency.format(value), maxTicksLimit: 5 } }, x: { grid: { display: false } } },
         },

@@ -1,6 +1,7 @@
 @extends('layout')
 @section('title', 'Chi tiết tư vấn · An Tâm')
 @section('content')
+@php($canConsult = $pharmacist && Gate::allows('perform-work'))
 <a class="back-link" href="{{ route($pharmacist ? 'pharmacist.consultations.index' : 'consultations.index') }}">Về danh sách yêu cầu</a>
 <div class="section-heading">
     <h1 class="text-break">{{ $consultation->subject }}</h1>
@@ -42,9 +43,9 @@
             <hr><h2>Phản hồi của dược sĩ</h2>
             <p class="text-secondary">{{ $consultation->reviewer?->name }} · {{ $consultation->reviewed_at->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') }}</p>
             <p class="product-description">{{ $consultation->response }}</p>
-        @elseif ($pharmacist && $consultation->assigned_to === null && in_array($consultation->workflow_status, ['pending', 'information_needed'], true))
+        @elseif ($canConsult && $consultation->assigned_to === null && in_array($consultation->workflow_status, ['pending', 'information_needed'], true))
             <form method="post" action="{{ route('pharmacist.consultations.claim', $consultation) }}">@csrf<button class="btn btn-shop" type="submit">Tiếp nhận yêu cầu</button></form>
-        @elseif ($pharmacist && $consultation->assigned_to === auth()->id() && $consultation->workflow_status === 'processing')
+        @elseif ($canConsult && $consultation->assigned_to === auth()->id() && $consultation->workflow_status === 'processing')
             <details class="consultation-action"><summary>Yêu cầu khách bổ sung thông tin</summary>
                 <form method="post" action="{{ route('pharmacist.consultations.request-info', $consultation) }}" class="d-grid gap-2">
                     @csrf <label for="info-body" class="form-label">Nội dung cần bổ sung</label><textarea id="info-body" class="form-control" rows="3" name="body" maxlength="5000" required>{{ old('body') }}</textarea>
@@ -69,7 +70,7 @@
         @else
             <p class="text-secondary mb-0">{{ $consultation->statusLabel() }}</p>
         @endif
-        @if ($pharmacist && $consultation->assigned_to === auth()->id() && in_array($consultation->workflow_status, ['processing', 'information_needed'], true))
+        @if ($canConsult && $consultation->assigned_to === auth()->id() && in_array($consultation->workflow_status, ['processing', 'information_needed'], true))
             <form class="mt-3" method="post" action="{{ route('pharmacist.consultations.release', $consultation) }}">
                 @csrf
                 <div class="mb-2">
@@ -87,11 +88,13 @@
             @elseif ($summaryError !== null)
                 <p class="text-secondary" role="status">{{ $summaryError }}</p>
             @endif
+            @if ($canConsult)
             <form method="post" action="{{ route('pharmacist.consultations.summarize', $consultation) }}" data-consultation-summary>
                 @csrf
                 <button class="btn btn-outline-shop" type="submit">Tạo bản tóm tắt</button>
                 <span class="small text-secondary ms-2" role="status" hidden>Đang tạo bản tóm tắt…</span>
             </form>
+            @endif
         @endif
         @if ($pharmacist)
             <hr><h2>Lịch sử bàn giao</h2>

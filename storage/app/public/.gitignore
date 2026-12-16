@@ -3,3 +3,9 @@
 !products/
 products/*
 !products/obf-*.webp
+!products/dav-*.webp
+!products/lc-*.webp
+!products/fda-*.webp
+!products/omron-*.webp
+!products/ref-lifebuoy-vit10-450.webp
+!products/ref-soffell-cam-80.webp

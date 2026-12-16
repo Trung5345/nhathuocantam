@@ -21,6 +21,7 @@ class WebNotificationsTest extends TestCase
         $this->seed();
         Event::fake([NotificationInboxUpdated::class]);
         $accounts = User::all()->keyBy('role');
+        $this->startWorkShift($accounts['pharmacist']);
         $customer = $accounts['user'];
         $product = Product::where('sku', 'AT-001')->firstOrFail();
 

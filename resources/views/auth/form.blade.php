@@ -5,15 +5,19 @@
 @section('content')
 <section class="form-panel auth-panel">
     <h1>{{ $registering ? 'Tạo tài khoản' : 'Đăng nhập' }}</h1>
-    <form action="{{ route($registering ? 'register.store' : 'login.store') }}" method="post" class="d-grid gap-3">
+    <form action="{{ route($registering ? 'register.store' : 'login.store') }}" method="post" class="d-grid gap-3" novalidate>
         @csrf
         @if ($registering)
-            <div><label class="form-label" for="name">Họ và tên</label><input class="form-control" id="name" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name" required></div>
+            <div><label class="form-label" for="name">Họ và tên</label><input @class(['form-control', 'is-invalid' => $errors->has('name')]) id="name" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name" @error('name') aria-invalid="true" aria-describedby="name-error" @enderror required>
+                @error('name')<span class="form-field-error" id="name-error">{{ $message }}</span>@enderror
+            </div>
         @endif
-        <div><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" required></div>
-        <div><label class="form-label" for="password">Mật khẩu</label><input class="form-control" id="password" name="password" type="password" autocomplete="{{ $registering ? 'new-password' : 'current-password' }}" @if ($registering) minlength="8" @endif required></div>
+        <div><label class="form-label" for="email">Email</label><input @class(['form-control', 'is-invalid' => $errors->has('email')]) id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror required>
+            @error('email')<span class="form-field-error" id="email-error">{{ $message }}</span>@enderror
+        </div>
+        @include('partials.password-field', ['name' => 'password', 'id' => 'password', 'label' => 'Mật khẩu', 'autocomplete' => $registering ? 'new-password' : 'current-password'])
         @if ($registering)
-            <div><label class="form-label" for="password_confirmation">Nhập lại mật khẩu</label><input class="form-control" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required></div>
+            @include('partials.password-field', ['name' => 'password_confirmation', 'id' => 'password_confirmation', 'label' => 'Nhập lại mật khẩu', 'autocomplete' => 'new-password'])
         @endif
         <button class="btn btn-shop" type="submit">{{ $registering ? 'Đăng ký' : 'Đăng nhập' }}</button>
     </form>

@@ -86,6 +86,7 @@ class PromotionTest extends TestCase
         $this->assertSame('ANTAM10', $order->promotion_code);
 
         $staff = User::where('role', 'staff')->firstOrFail();
+        $this->startWorkShift($staff);
         $this->actingAs($staff);
         foreach (['confirmed', 'shipping', 'completed'] as $status) {
             $this->patch(route('staff.orders.update', $order), ['status' => $status])->assertRedirect()->assertSessionDoesntHaveErrors();

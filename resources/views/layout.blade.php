@@ -31,7 +31,7 @@
     @endauth
     @stack('scripts')
 </head>
-<body @class(['workspace-page' => $workspace, 'storefront' => ! $workspace])>
+<body @class(['workspace-page' => $workspace, 'workspace-admin' => $workspace && $workspaceRole === 'admin', 'storefront' => ! $workspace])>
 <a href="#main-content" class="visually-hidden-focusable skip-link">Đến nội dung</a>
 @if ($workspace)
     <div class="workspace-shell">
@@ -43,6 +43,9 @@
             @include('partials.workspace-header')
             <main id="main-content" class="workspace-main">
                 @include('partials.flash')
+                @if (in_array($workspaceRole, ['staff', 'pharmacist'], true) && Gate::denies('perform-work'))
+                    <div class="alert alert-info">Bạn đang ngoài ca làm việc. <a class="alert-link" href="{{ route($workspaceRole.'.schedule.index') }}">Xem lịch làm việc</a></div>
+                @endif
                 @yield('content')
             </main>
         </div>

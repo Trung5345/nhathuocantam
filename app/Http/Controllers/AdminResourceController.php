@@ -7,7 +7,10 @@ use App\Models\Brand;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AdminResourceController extends Controller
 {
@@ -36,7 +39,7 @@ class AdminResourceController extends Controller
     public function store(Request $request)
     {
         [$resource, , $model] = $this->config($request);
-        $model::create($this->validated($request, $resource));
+        $this->save($request, $resource, new $model);
 
         return redirect()->route('admin.'.$resource.'.index')->with('success', 'Đã thêm bản ghi.');
     }
@@ -50,7 +53,7 @@ class AdminResourceController extends Controller
     {
         [$resource, , $model] = $this->config($request);
         $item = $model::findOrFail($record);
-        $item->update($this->validated($request, $resource, $item));
+        $this->save($request, $resource, $item);
 
         return redirect()->route('admin.'.$resource.'.index')->with('success', 'Đã lưu thay đổi.');
     }
@@ -63,6 +66,9 @@ class AdminResourceController extends Controller
             return back()->withErrors(['record' => 'Bản ghi đang được dùng trong danh mục sản phẩm.']);
         }
         $item->delete();
+        if ($item instanceof Article && $item->cover_path) {
+            Storage::disk('local')->delete($item->cover_path);
+        }
 
         return back()->with('success', 'Đã xóa bản ghi.');
     }
@@ -103,6 +109,8 @@ class AdminResourceController extends Controller
                 'excerpt' => ['required', 'string', 'max:500'],
                 'body' => ['required', 'string', 'max:15000'],
                 'published' => ['required', 'boolean'],
+                'cover_upload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+                'remove_cover' => ['sometimes', 'boolean'],
             ]);
         }
 
@@ -112,5 +120,41 @@ class AdminResourceController extends Controller
         }
 
         return $request->validate($rules);
+    }
+
+    private function save(Request $request, string $resource, Model $item): void
+    {
+        $data = $this->validated($request, $resource, $item);
+        $image = $data['cover_upload'] ?? null;
+        $removeCover = $request->boolean('remove_cover');
+        unset($data['cover_upload'], $data['remove_cover']);
+        $item->fill($data);
+
+        if (! $item instanceof Article || (! $image && ! $removeCover)) {
+            $item->save();
+
+            return;
+        }
+
+        $previous = $item->cover_path;
+        $path = $image?->store('article-covers', 'local');
+        if ($path === false) {
+            throw ValidationException::withMessages(['cover_upload' => 'Không thể lưu ảnh bìa. Vui lòng thử lại.']);
+        }
+
+        try {
+            $item->cover_path = $path;
+            $item->save();
+        } catch (Throwable $error) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+
+            throw $error;
+        }
+
+        if ($previous) {
+            Storage::disk('local')->delete($previous);
+        }
     }
 }

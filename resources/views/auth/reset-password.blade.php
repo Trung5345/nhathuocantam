@@ -10,14 +10,8 @@
             <label class="form-label" for="reset-email">Email</label>
             <input class="form-control" id="reset-email" name="email" type="email" autocomplete="email" maxlength="255" value="{{ old('email', $email) }}" required>
         </div>
-        <div>
-            <label class="form-label" for="reset-password">Mật khẩu mới</label>
-            <input class="form-control" id="reset-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
-        </div>
-        <div>
-            <label class="form-label" for="reset-confirmation">Nhập lại mật khẩu mới</label>
-            <input class="form-control" id="reset-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
-        </div>
+        @include('partials.password-field', ['name' => 'password', 'id' => 'reset-password', 'label' => 'Mật khẩu mới', 'autocomplete' => 'new-password'])
+        @include('partials.password-field', ['name' => 'password_confirmation', 'id' => 'reset-confirmation', 'label' => 'Nhập lại mật khẩu mới', 'autocomplete' => 'new-password'])
         <button class="btn btn-shop" type="submit">Đặt lại mật khẩu</button>
     </form>
     <p class="mt-4 mb-0"><a href="{{ route('password.request') }}">Yêu cầu liên kết mới</a></p>

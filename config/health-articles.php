@@ -1,6 +1,25 @@
 <?php
 
 return [
+    'featured' => ['tay-chan-mieng', 'viem-mang-nao-mo-cau', 'cum-mua', 'sot-xuat-huyet'],
+    'seasonal-products' => [
+        'tay-chan-mieng' => ['REF-LIFEBUOY-VIT10-450', 'OMRON-MC-246'],
+        'viem-mang-nao-mo-cau' => ['OMRON-MC-246', 'OMRON-MC-720'],
+        'cum-mua' => ['AT-012', 'OMRON-MC-720', 'REF-LIFEBUOY-VIT10-450'],
+        'sot-xuat-huyet' => ['REF-SOFFELL-CAM-80', 'OMRON-MC-246'],
+    ],
+    'product-previews' => [
+        'REF-LIFEBUOY-VIT10-450' => ['Rửa tay với nước', null],
+        'OMRON-MC-246' => ['Theo dõi thân nhiệt', null],
+        'OMRON-MC-720' => ['Theo dõi thân nhiệt', null],
+        'AT-012' => ['Che mũi và miệng', 'images/articles/pexels/khau-trang.webp'],
+        'REF-SOFFELL-CAM-80' => ['Xua muỗi theo hướng dẫn trên nhãn', null],
+    ],
+    'covers' => [
+        'tay-chan-mieng' => 'suc-khoe-hoc-duong-2026',
+        'viem-mang-nao-mo-cau' => 'co-xuong-khop-ghi-chep',
+        'cum-mua' => 'ho-hap-nhiet-ke',
+    ],
     'additional' => [
         'ho-hap' => 'ho-hap-nhiet-ke',
         'tieu-hoa' => 'tieu-hoa-vi-thuoc',
@@ -8,6 +27,7 @@ return [
         'co-xuong-khop' => 'co-xuong-khop-ghi-chep',
     ],
     'photos' => [
+        'sot-xuat-huyet' => ['Ảnh chụp cận cảnh một con muỗi đậu trên lá.', 'Satheesh Cholakkal', 'https://www.pexels.com/photo/close-up-photo-of-a-mosquito-6439698/'],
         'ho-hap' => ['Một người ghi chép vào sổ tay.', 'Barbara Olsen', 'https://www.pexels.com/photo/close-up-of-a-man-writing-in-a-notebook-7870020/'],
         'ho-hap-nhiet-ke' => ['Cận cảnh bàn tay cầm nhiệt kế điện tử.', 'Mikhail Nilov', 'https://www.pexels.com/photo/close-up-shot-of-a-person-holding-a-thermometer-8670205/'],
         'tieu-hoa' => ['Các hộp thuốc với những kiểu bao bì khác nhau.', 'George Shervashidze', 'https://www.pexels.com/photo/packs-of-medicine-on-white-background-9227783/'],

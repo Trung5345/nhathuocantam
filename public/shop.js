@@ -1,6 +1,19 @@
 let toastTimer;
 let addingToCart = false;
 
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const field = document.getElementById(button.dataset.passwordToggle);
+    const icon = button.querySelector('i');
+    button.hidden = false;
+    button.addEventListener('click', () => {
+        const show = field.type === 'password';
+        field.type = show ? 'text' : 'password';
+        button.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+        icon.classList.toggle('bi-eye', !show);
+        icon.classList.toggle('bi-eye-slash', show);
+    });
+});
+
 function showToast(message) {
     const toast = document.querySelector('[data-toast]');
     toast.textContent = message;
@@ -215,21 +228,19 @@ if (storeHeader && window.ResizeObserver) {
     new ResizeObserver(updateHeaderHeight).observe(storeHeader);
 }
 
-const campaignCarousel = document.getElementById('campaign-carousel');
-if (campaignCarousel && window.bootstrap?.Carousel) {
+document.querySelectorAll('[data-campaign-carousel]').forEach((campaignCarousel) => {
+    if (!window.bootstrap?.Carousel) return;
     const carousel = window.bootstrap.Carousel.getOrCreateInstance(campaignCarousel, { pause: false });
     const rotationButton = campaignCarousel.querySelector('[data-campaign-rotation]');
     const rotationIcon = rotationButton.querySelector('i');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const hoverPointer = window.matchMedia('(hover: hover)');
     let automatic = !reducedMotion.matches;
 
     const syncRotation = () => {
-        const hovering = hoverPointer.matches && campaignCarousel.matches(':hover');
         const focus = document.activeElement;
-        const browsingSlides = focus !== rotationButton && campaignCarousel.contains(focus);
+        const browsingSlides = focus !== rotationButton && campaignCarousel.contains(focus) && focus.matches(':focus-visible');
 
-        if (automatic && !hovering && !browsingSlides && !document.hidden) {
+        if (automatic && !browsingSlides && !document.hidden) {
             carousel.cycle();
         } else {
             carousel.pause();
@@ -243,8 +254,6 @@ if (campaignCarousel && window.bootstrap?.Carousel) {
         automatic = !automatic;
         syncRotation();
     });
-    campaignCarousel.addEventListener('mouseenter', syncRotation);
-    campaignCarousel.addEventListener('mouseleave', syncRotation);
     campaignCarousel.addEventListener('focusin', syncRotation);
     campaignCarousel.addEventListener('focusout', () => queueMicrotask(syncRotation));
     document.addEventListener('visibilitychange', syncRotation);
@@ -255,7 +264,7 @@ if (campaignCarousel && window.bootstrap?.Carousel) {
 
     rotationButton.hidden = false;
     syncRotation();
-}
+});
 
 const priceFilter = document.querySelector('[data-price-filter]');
 priceFilter?.addEventListener('change', (event) => {

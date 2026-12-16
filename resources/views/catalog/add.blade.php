@@ -6,9 +6,11 @@
     @else
         <span class="product-restriction">Thuốc kê đơn</span>
     @endif
+@elseif ($product->sellableStock() <= 0 && $product->product_type !== \App\Enums\ProductType::Unverified)
+    <span class="product-restriction">Hết hàng</span>
 @elseif (! $product->canBuyOnline())
     <span class="product-restriction">{{ $product->purchaseRestriction() }}</span>
-@elseif ((! auth()->check() || auth()->user()->role === 'user') && $product->sellableStock() > 0)
+@elseif (! auth()->check() || auth()->user()->role === 'user')
     <form data-add-cart action="{{ route('cart.add', $product) }}" method="post" class="buy-form">
         @csrf
         @if ($buyDetail ?? false)
@@ -19,6 +21,4 @@
         @endif
         <button class="btn btn-shop product-action" type="submit"><i class="bi bi-bag-plus"></i> Chọn mua</button>
     </form>
-@elseif ($product->sellableStock() <= 0)
-    <span class="product-restriction">Hết hàng</span>
 @endif

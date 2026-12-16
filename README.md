@@ -12,6 +12,25 @@ Khi cài mới, chạy `composer install`, `php artisan migrate` và `php artisa
 
 Chạy `.\websocket.cmd` trong terminal thứ hai cùng với `.\serve.cmd`. Chuông thông báo có trên cả bốn vai trò. Từng tài khoản nhận sự kiện trên kênh riêng và có thể mở lại thông báo đã lưu. Khi mất kết nối WebSocket, chuông vẫn tải thông báo khi mở và kiểm tra định kỳ trong tab đang hoạt động.
 
+### Xác nhận email khi đăng ký
+
+Bật `REGISTER_EMAIL_VERIFICATION=true` trong `.env` và cấu hình `MAIL_MAILER=smtp` cùng máy chủ, cổng, tài khoản SMTP và địa chỉ gửi. Sau khi đổi cấu hình, chạy `php artisan config:clear`. Khi bật, tài khoản chỉ được tạo sau khi nhập đúng mã 6 chữ số trong email. Mã có hiệu lực trong 10 phút. Môi trường demo mặc định để xác nhận ở trạng thái tắt. Khi thử với `MAIL_MAILER=log`, Laravel ghi thư vào log cục bộ.
+
+Để dùng Gmail, bật xác minh hai bước và tạo [Mật khẩu ứng dụng Google](https://myaccount.google.com/apppasswords) cho tài khoản gửi. Điền thông tin dưới đây vào `.env` trên máy chạy ứng dụng.
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=dia-chi-gui@gmail.com
+MAIL_PASSWORD=MAT_KHAU_UNG_DUNG
+MAIL_FROM_ADDRESS=dia-chi-gui@gmail.com
+REGISTER_EMAIL_VERIFICATION=true
+```
+
+Nhập mật khẩu ứng dụng 16 ký tự liền nhau vào `MAIL_PASSWORD`. Cấu hình SMTP này cũng gửi liên kết quên mật khẩu. Nếu người nhận mở liên kết trên máy khác, dùng địa chỉ trang web họ truy cập được trong `APP_URL`.
+
 ### Nâng cấp cơ sở dữ liệu hiện có
 
 Trong terminal có PHP, chạy migration bổ sung rồi tạo các tài khoản demo còn thiếu.
@@ -75,7 +94,11 @@ Danh mục rút gọn lưu tại `database/data/shipping-divisions.json` gồm m
 
 ## Danh mục có nguồn
 
-Tệp `database/data/catalog.json` chứa 246 bản ghi có URL nguồn và ngày đối chiếu 11/12/2026. Danh mục gồm 110 thuốc không kê đơn từ dữ liệu Cục Quản lý Dược, 3 thuốc không kê đơn có giá tham khảo, 3 mẫu thuốc không kê đơn ở thị trường nước ngoài, 3 thuốc kê đơn đối chiếu theo Long Châu, 82 thuốc kê đơn từ dữ liệu NDC Hoa Kỳ, 40 sản phẩm chăm sóc cá nhân từ Open Beauty Facts và 5 thiết bị từ Omron. Bản ghi nước ngoài dùng để tra cứu theo thị trường ghi trên sản phẩm. Tên, mã, hoạt chất, hàm lượng và dạng bào chế được đưa vào khi đối chiếu được với nguồn. Công dụng, cách dùng và chống chỉ định chờ bổ sung.
+Tệp `database/data/catalog.json` chứa 248 bản ghi có URL nguồn và ngày đối chiếu. Đợt đối chiếu 11/12/2026 gồm 110 thuốc không kê đơn từ dữ liệu Cục Quản lý Dược, 3 thuốc không kê đơn có giá tham khảo, 3 mẫu thuốc không kê đơn ở thị trường nước ngoài, 3 thuốc kê đơn đối chiếu theo Long Châu, 82 thuốc kê đơn từ dữ liệu NDC Hoa Kỳ, 40 sản phẩm chăm sóc cá nhân từ Open Beauty Facts và 5 thiết bị từ Omron. Bản ghi nước ngoài dùng để tra cứu theo thị trường ghi trên sản phẩm. Tên, mã, hoạt chất, hàm lượng và dạng bào chế được đưa vào khi đối chiếu được với nguồn. Công dụng, cách dùng và chống chỉ định chờ bổ sung.
+
+Hai bản ghi tra cứu trong Góc sức khỏe được đối chiếu ngày 16/12/2026 theo [Lifebuoy Việt Nam](https://www.lifebuoy.vn/p/nuoc-rua-tay-lifebuoy-cong-thuc-vitamin-bao-ve-vuot-troi-10-chai-450g.html/08934868166344) và [Enesis](https://enesis.com/product/soffell-vn/). Ảnh minh họa khẩu trang của [kaboompics trên Pexels](https://www.pexels.com/photo/set-of-medical-protective-face-masks-4197564/).
+
+Ảnh sản phẩm trong Góc sức khỏe lấy từ [LOTTE Mart cho Lifebuoy 450 g](https://www.lottemart.vn/vi-gvp/product/lifebuoy-hand-wash-vitamin-formula-super-protect-450g-8934868166344-p45951), [Thuốc Nhanh cho Soffell hương cam 80 ml](https://thuocnhanh.vn/san-pham/xit-xua-muoi-soffell-huong-cam-chai-80ml-chai-%201001934869) và trang hãng của [Omron MC-246](https://www.omronhealthcare-ap.com/vn/product/383-mc-246) và [Omron MC-720](https://www.omronhealthcare-ap.com/vn/product/387-mc-720).
 
 Giá tham khảo mới được ghi theo đơn vị trên nguồn ngày 11/12/2026, gồm [Panadol Extra theo viên](https://nhathuoclongchau.com.vn/thuoc/panadol-extra-do-500mg-180v-sanofi-16965.html), [Efferalgan theo vỉ](https://www.pharmacity.vn/vien-nen-sui-bot-efferalgan-eff-500mg-dieu-tri-dau-dau-dau-rang-sot-nhuc-moi-co-4-vi-x-4-vien.html) và [Oresol 245 Domesco theo hộp](https://nhathuoclongchau.com.vn/thuoc/oresol-245-domesco-20-goi-33612.html). Ba bản ghi dùng để tra cứu. Giá chăm sóc cá nhân trong tệp là giá mô phỏng. Danh mục cho phép kết hợp từ khóa, nhiều thương hiệu và khoảng giá. Khi lọc giá, sản phẩm cần có giá để xuất hiện trong kết quả.
 
@@ -134,14 +157,19 @@ Chạy `php artisan migrate` và `php artisan db:seed --class=StorefrontSeeder` 
 
 ## Ảnh minh họa
 
-Hai ảnh được tạo bằng ImageGen tích hợp và lưu dưới dạng WebP.
+Admin có thể thay ảnh của hai slide trong mục **Ảnh trang chủ**. Ảnh mặc định dùng theo [giấy phép Pexels](https://www.pexels.com/license/).
+
+- Slide giới thiệu dùng ảnh nhà thuốc của [Abdul batin](https://www.pexels.com/photo/professional-pharmacist-in-modern-drugstore-space-for-text-13119976/), lưu tại `public/images/hero-pharmacy.jpg`.
+- Slide theo dõi sức khỏe dùng ảnh đo huyết áp của [Yaroslav Shuraev](https://www.pexels.com/photo/adult-woman-monitoring-the-man-s-blood-pressure-8088867/), lưu tại `public/images/hero-home-monitor.jpg`.
+- Slide ưu đãi dùng ảnh của [Nataliya Vaitkevich](https://www.pexels.com/photo/small-bottles-and-pills-7526067/), lưu tại `public/images/campaign-offer.webp`.
+- Slide tư vấn đơn thuốc dùng ảnh của [cottonbro studio](https://www.pexels.com/photo/an-elderly-woman-looking-at-the-product-she-is-holding-while-standing-beside-a-woman-in-white-uniform-8657366/), lưu tại `public/images/campaign-care.webp`.
+
+Mục truy cập nhanh dùng ảnh chụp [viết đơn thuốc](https://www.pexels.com/photo/a-man-writing-a-prescription-13060576/) và [giao hàng](https://www.pexels.com/photo/people-carrying-delivery-boxes-4440884/) từ Pexels, cùng ảnh của hai slide ưu đãi và tư vấn.
+
+Ô Góc sức khỏe dùng [ảnh chụp đo huyết áp của Gustavo Fring](https://www.pexels.com/photo/a-man-sitting-at-a-table-checking-a-woman-s-blood-pressure-7446761/) từ Pexels.
 
 <details>
-<summary>Lệnh tạo ảnh</summary>
-
-**public/images/pharmacist.webp**
-
-> Wide 3:2 landscape photograph for a premium Vietnamese pharmacy e-commerce homepage, photo occupies the right half of the final site. One smiling friendly young adult Vietnamese female pharmacist in a fresh white lab coat looking into camera, shown waist-up, standing slightly right of center. Softly blurred pharmacy shelves with minimal clean turquoise and white packaging, soft daylight, refined natural commercial photography, teal monochromatic background with dark forest green in the corners, teal accent, natural skin, quiet professional atmosphere. No words, lettering, lettering on coat, signs, branding, badges, text or overlays. Subject about 55 percent of frame height above waist.
+<summary>Lệnh tạo ảnh sản phẩm bằng ImageGen</summary>
 
 **public/images/product-samples.webp**
 

@@ -17,7 +17,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'brand_id', 'name', 'sku', 'price', 'stock', 'unit', 'description', 'image', 'product_type',
         'online_enabled', 'source_url', 'source_checked_on', 'registration_number', 'manufacturer', 'dosage_form',
-        'information_source_url',
+        'information_source_url', 'price_source_url',
         'strength', 'ingredients', 'packaging', 'indications', 'directions', 'contraindications', 'side_effects', 'warnings', 'price_kind',
         'price_collected_on', 'image_source_url', 'image_license', 'image_credit', 'packaging_reference_url',
         'supplier_id', 'compare_at_price', 'sale_units', 'storage_instructions', 'health_topic', 'health_topic_source_url',
@@ -81,12 +81,17 @@ class Product extends Model
         };
     }
 
-    public function priceLabel(): string
+    public function priceLabel(): ?string
     {
+        if ($this->product_type === ProductType::OTC && $this->canBuyOnline()) {
+            return 'Giá bán';
+        }
+
         return match ($this->price_kind) {
             'reference' => 'Giá tham khảo · '.($this->price_collected_on?->format('d/m/Y') ?? 'Cần bổ sung ngày thu thập'),
             'missing' => 'Chưa có giá',
-            default => 'Giá mô phỏng',
+            'simulated' => $this->product_type === ProductType::OTC ? 'Giá danh mục' : null,
+            default => null,
         };
     }
 
@@ -115,6 +120,15 @@ class Product extends Model
             [...$expired->getBindings(), $minimum, $maximum]);
     }
 
+    public function scopePurchasableInStock(Builder $query): Builder
+    {
+        return $query->where('price', '>', 0)->where('price_kind', '!=', 'missing')
+            ->where(fn (Builder $types) => $types->where('product_type', ProductType::Demo)
+                ->orWhere(fn (Builder $retail) => $retail->whereIn('product_type', [ProductType::OTC, ProductType::NonDrug])
+                    ->where('online_enabled', true)->where('source_url', '!=', '')->whereNotNull('source_checked_on')))
+            ->whereSellableStockBetween(1, PHP_INT_MAX);
+    }
+
     public function loadSellableStock(): void
     {
         $this->loadSum('expiredBatches as expired_stock', 'quantity');
@@ -139,6 +153,17 @@ class Product extends Model
                 ->orWhereRaw("LOWER(registration_number) LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("LOWER(ingredients) LIKE ? ESCAPE '!'", [$pattern]);
         });
+    }
+
+    public function scopeVisibleInCatalog(Builder $query): Builder
+    {
+        $paths = array_filter([
+            ...Storage::disk('public')->files('products'),
+            ...Storage::disk('local')->files('product-images'),
+        ], fn (string $path) => PhotoStorage::disk($path) !== null);
+
+        return $query->where(fn (Builder $visible) => $visible->whereIn('image', $paths)
+            ->orWhereHas('photos', fn (Builder $photos) => $photos->whereIn('path', $paths)));
     }
 
     public function imageUrl(): string

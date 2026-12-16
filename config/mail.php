@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'verify_registration' => env('REGISTER_EMAIL_VERIFICATION', false),
 
     /*
     |--------------------------------------------------------------------------

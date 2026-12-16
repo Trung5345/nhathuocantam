@@ -1,5 +1,7 @@
 <div class="chart-height" data-chart-panel>
-    <canvas hidden data-revenue-chart="{{ json_encode(array_values($revenueDays), JSON_THROW_ON_ERROR) }}" role="img" aria-label="Biểu đồ cột doanh thu theo ngày"></canvas>
+    <canvas hidden data-revenue-chart="{{ json_encode(array_values($revenueDays), JSON_THROW_ON_ERROR) }}"
+        @isset($chartStyle) data-chart-style="{{ $chartStyle }}" @endisset
+        role="img" aria-label="Biểu đồ doanh thu theo ngày"></canvas>
     <p data-chart-fallback>Doanh thu kỳ này: {{ number_format($periodRevenue, 0, ',', '.') }} ₫</p>
 </div>
 @once

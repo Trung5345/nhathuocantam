@@ -63,6 +63,12 @@ class AdminOverview
             ->where('quantity', '>', 0)
             ->where('expires_on', '<', $today->addDays(31)->toDateString())
             ->orderBy('expires_on')->orderBy('id')->limit(5)->get();
+        $topProducts = OrderItem::query()->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Completed))
+            ->select('product_id')->selectRaw('MAX(product_name) AS product_name, SUM(quantity) AS units_sold')
+            ->groupBy('product_id')->groupByRaw('CASE WHEN product_id IS NULL THEN product_name END')
+            ->orderByDesc('units_sold')->orderBy('product_name')->orderBy('product_id')->limit(5)->get();
+        $topProductDetails = Product::with('photos')->whereKey($topProducts->pluck('product_id')->filter()->all())
+            ->get()->keyBy('id');
 
         return $revenueReport + [
             'stock' => $stock,
@@ -73,9 +79,8 @@ class AdminOverview
             'promotions' => Promotion::active()->count(),
             'revenue' => Order::where('status', OrderStatus::Completed)->sum('total'),
             'statusTotals' => Order::query()->selectRaw('status, COUNT(*) AS total_orders')->groupBy('status')->pluck('total_orders', 'status'),
-            'topProducts' => OrderItem::query()->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Completed))
-                ->select('product_name')->selectRaw('SUM(quantity) AS units_sold')
-                ->groupBy('product_name')->orderByDesc('units_sold')->orderBy('product_name')->limit(5)->get(),
+            'topProducts' => $topProducts,
+            'topProductDetails' => $topProductDetails,
             'recentOrders' => Order::latest('id')->limit(5)->get(['id', 'status', 'created_at', 'total']),
             'expiring' => $expiring,
         ];

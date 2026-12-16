@@ -11,6 +11,8 @@ class StorefrontSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(CatalogSubcategorySeeder::class);
+
         $roots = [
             'Thuốc' => ['Thuốc không kê đơn', 'Thuốc kê đơn'],
             'Chăm sóc cá nhân' => ['Chăm sóc da', 'Chăm sóc tóc', 'Chăm sóc cơ thể', 'Chăm sóc răng miệng', 'Chống nắng'],

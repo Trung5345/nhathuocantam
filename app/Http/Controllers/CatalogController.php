@@ -12,8 +12,11 @@ use App\Models\Product;
 use App\Models\ProductPhoto as GalleryPhoto;
 use App\Models\Promotion;
 use App\Services\ProductPhoto;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CatalogController extends Controller
 {
@@ -26,6 +29,7 @@ class CatalogController extends Controller
     public function index(Request $request)
     {
         $term = trim($request->string('q')->limit(100, '')->toString());
+        $healthGuide = $this->matchHealthGuide($term);
         $category = max(0, $request->integer('category'));
         $brandIds = collect((array) $request->query('brand', []))
             ->map(fn ($id) => filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]))
@@ -46,12 +50,13 @@ class CatalogController extends Controller
         $topic = trim($request->string('topic')->limit(100, '')->toString());
         $offer = $request->boolean('offer');
         $promotion = Promotion::active()->latest('id')->first();
-        $categories = Category::withCount('products')->orderBy('name')->get();
+        $visibleProducts = fn ($query) => $query->visibleInCatalog();
+        $categories = Category::withCount(['products' => $visibleProducts])->orderBy('name')->get();
         $activeCategory = $categories->find($category);
         $categoryIds = $activeCategory
             ? $categories->where('parent_id', $category)->pluck('id')->prepend($category)->all() : [$category];
 
-        $query = Product::with('category', 'brand', 'photos')->withSellableStock()->search($term)
+        $query = $this->searchProducts($term, $healthGuide)->with('category', 'brand', 'photos')->withSellableStock()
             ->when($category, fn ($query) => $query->whereIn('category_id', $categoryIds))
             ->when($brandIds, fn ($query) => $query->whereIntegerInRaw('brand_id', $brandIds))
             ->when(! $priceError && ($low !== null || $high !== null), function ($query) use ($low, $high) {
@@ -69,42 +74,52 @@ class CatalogController extends Controller
             'name' => $query->orderBy('search_name'),
             default => $query->latest('id'),
         };
-        $products = $query->orderBy('id')->paginate(8)->withQueryString();
         $showSpotlight = $request->routeIs('home') && $term === '' && ! $category && ! $type && ! $brandIds && ! $offer
-            && $low === null && $high === null && $topic === '' && $sort === '' && $products->currentPage() === 1;
+            && $low === null && $high === null && $topic === '' && $sort === '' && Paginator::resolveCurrentPage() === 1;
 
         if (! $showSpotlight) {
-            $brands = Brand::whereHas('products')->orderBy('name')->get();
+            $products = $query->orderBy('id')->paginate(8)->withQueryString();
+            $brands = Brand::whereHas('products', $visibleProducts)->orderBy('name')->get();
 
             return view('catalog.list', compact('term', 'category', 'brandIds', 'type', 'minimum', 'maximum', 'priceRange',
-                'priceRanges', 'priceError', 'sort', 'topic', 'categories', 'activeCategory', 'brands', 'products', 'offer'));
+                'priceRanges', 'priceError', 'sort', 'topic', 'categories', 'activeCategory', 'brands', 'products', 'offer', 'healthGuide'));
         }
 
-        $categoryCards = Category::whereHas('products')->withCount('products')
-            ->with(['products' => fn ($query) => $query->with('photos')->where(fn ($products) => $products->where('image', 'like', 'products/%')->orWhereHas('photos'))->latest()->limit(1)])
-            ->orderByDesc('products_count')->limit(8)->get();
-        $topIds = OrderItem::whereNotNull('product_id')->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Completed))
+        $available = fn ($query) => $query->visibleInCatalog()->purchasableInStock();
+        $availableCards = $available(Product::with('category', 'brand', 'photos')->withSellableStock());
+        $products = $query->purchasableInStock()->limit(8)->get();
+        $coverProduct = fn ($query) => $available($query)->with('photos')->latest()->limit(1);
+        $categoryCards = Category::whereHas('products', $visibleProducts)->withCount(['products' => $visibleProducts])
+            ->orderByDesc('products_count')->orderBy('name')->limit(12)->get();
+        $topIds = OrderItem::whereHas('product', $available)->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Completed))
             ->groupBy('product_id')->orderByRaw('SUM(quantity) DESC')->limit(4)->pluck('product_id');
-        $bestsellers = Product::with('category', 'brand', 'photos')->withSellableStock()
+        $bestsellers = (clone $availableCards)
             ->whereKey($topIds->all())->get()->sortBy(fn ($product) => $topIds->search($product->id))->values();
         $allRankedBySales = $bestsellers->count() === 4;
         if (! $allRankedBySales) {
-            $featured = Product::with('category', 'brand', 'photos')->withSellableStock()
-                ->whereNotIn('id', $bestsellers->modelKeys())->where(fn ($query) => $query->where('image', 'like', 'products/%')->orWhereHas('photos'))
-                ->where('price', '>', 0)->where('stock', '>', 0)->where('online_enabled', true)
-                ->orderByDesc('stock')->latest('id')->lazy(16)
-                ->filter(fn (Product $product) => $product->canBuyOnline() && $product->sellableStock() > 0)
-                ->take(4 - $bestsellers->count());
+            $featured = (clone $availableCards)->whereNotIn('id', $bestsellers->modelKeys())
+                ->orderByDesc('stock')->latest('id')->limit(4 - $bestsellers->count())->get();
             $bestsellers = $bestsellers->concat($featured);
         }
-        $offers = $this->offerQuery(Product::with('category', 'brand', 'photos')->withSellableStock(), $promotion)
+        $offers = $this->offerQuery(clone $availableCards, $promotion)
             ->orderByDesc('stock')->latest('id')->limit(4)->get();
-        $brands = Brand::whereHas('products')->withCount('products')->orderByDesc('products_count')->orderBy('name')->limit(8)->get();
-        $articles = Article::where('published', true)->latest('id')->limit(3)->get();
-        $topics = Article::where('published', true)->whereNotNull('topic')->orderBy('topic')->distinct()->pluck('topic');
+        $brands = Brand::whereHas('products', $visibleProducts)->withCount(['products' => $visibleProducts])
+            ->withExists(['products as has_product_photo' => $available])->with(['products' => $coverProduct])
+            ->orderByDesc('has_product_photo')->orderByDesc('products_count')->orderBy('name')->limit(5)->get();
+        $featuredGuideSlugs = config('health-articles.featured');
+        $articles = Article::where('published', true)->whereNotIn('slug', $featuredGuideSlugs)->latest('id')->limit(3)->get();
+        $healthGuides = Article::where('published', true)->whereIn('slug', $featuredGuideSlugs)
+            ->get()->sortBy(fn (Article $article) => array_search($article->slug, $featuredGuideSlugs, true));
+        $healthProductGroups = collect(config('health-articles.seasonal-products'))->only($healthGuides->pluck('slug')->all());
+        $healthProducts = $healthProductGroups->isEmpty()
+            ? collect()
+            : (clone $availableCards)
+                ->whereIn('sku', $healthProductGroups->flatten()->unique()->values())->get()->keyBy('sku');
+        $healthProductGroups = $healthProductGroups->map(fn (array $skus) => collect($skus)
+            ->map(fn (string $sku) => $healthProducts->get($sku))->filter());
 
-        return view('catalog.index', compact('products', 'promotion', 'categoryCards', 'bestsellers', 'allRankedBySales',
-            'offers', 'brands', 'articles', 'topics'));
+        return view('catalog.index', compact('products', 'promotion', 'categories', 'categoryCards', 'bestsellers', 'allRankedBySales',
+            'offers', 'brands', 'articles', 'healthGuides', 'healthProductGroups'));
     }
 
     public function suggestions(Request $request)
@@ -114,17 +129,52 @@ class CatalogController extends Controller
             return response()->json([]);
         }
 
-        return response()->json(Product::with('photos')->search($term)->orderBy('name')->limit(7)->get()->map(fn (Product $product) => [
+        return response()->json($this->searchProducts($term, $this->matchHealthGuide($term))->with('photos')->orderBy('name')->limit(7)->get()->map(fn (Product $product) => [
             'name' => $product->name, 'url' => route('products.show', $product),
             'image' => $product->imageUrl(), 'type' => $product->product_type->label(),
         ]));
+    }
+
+    private function matchHealthGuide(string $term): ?Article
+    {
+        $key = Str::chopStart(Str::slug($term), 'benh-');
+        if ($key === '') {
+            return null;
+        }
+
+        $key = match ($key) {
+            'cum' => 'cum-mua',
+            'viem-nao-mo-cau' => 'viem-mang-nao-mo-cau',
+            'sot-xuat-huyet-dengue' => 'sot-xuat-huyet',
+            default => $key,
+        };
+
+        $articles = Article::where('published', true)->whereNotNull('topic')->get(['id', 'slug', 'topic']);
+
+        return $articles->firstWhere('slug', $key)
+            ?? $articles->first(fn (Article $article) => Str::slug($article->topic) === $key);
+    }
+
+    private function searchProducts(string $term, ?Article $guide): Builder
+    {
+        $query = Product::visibleInCatalog();
+        if ($guide === null) {
+            return $query->search($term);
+        }
+
+        $groups = config('health-articles.seasonal-products');
+
+        return $query->where(fn (Builder $related) => $related->whereIn('sku', $groups[$guide->slug] ?? [])
+            ->orWhere(fn (Builder $tagged) => $tagged->where('health_topic', $guide->topic)
+                ->where('health_topic_source_url', '!=', '')));
     }
 
     public function show(Product $product)
     {
         $product->loadSellableStock();
         $product->load('category.parent', 'brand', 'photos');
-        $related = Product::with('category', 'brand', 'photos')->withSellableStock()
+        abort_if($product->photoUrls() === [] && auth()->user()?->role !== 'admin', 404);
+        $related = Product::visibleInCatalog()->with('category', 'brand', 'photos')->withSellableStock()
             ->where('category_id', $product->category_id)->whereKeyNot($product->id)->orderByDesc('stock')->limit(4)->get();
 
         return view('catalog.show', compact('product', 'related'));

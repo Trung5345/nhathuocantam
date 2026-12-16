@@ -1,6 +1,7 @@
 @extends('layout')
 @section('title', 'Đổi trả · An Tâm')
 @section('content')
+@php($canPerformWork = Gate::allows('perform-work'))
 <h1>Yêu cầu đổi trả</h1>
 <form class="admin-search"><label class="visually-hidden" for="return-status">Trạng thái</label><select name="status" id="return-status" class="form-select">
     @foreach (['' => 'Tất cả'] + \App\Models\OrderReturn::STATUS_LABELS as $value=>$label)<option value="{{ $value }}" @selected($status===$value)>{{ $label }}</option>@endforeach
@@ -24,14 +25,14 @@
         @endif
     </td>
     <td><span class="badge text-bg-light">{{ $return->statusLabel() }}</span></td>
-    <td>@if ($return->status === 'pending')
+    <td>@if ($canPerformWork && $return->status === 'pending')
         <form method="post" action="{{ route('staff.returns.update', $return) }}" class="d-grid gap-2 return-form">
             @csrf @method('PATCH')
             <select name="status" class="form-select" aria-label="Kết quả"><option value="approved">Chấp nhận</option><option value="rejected">Từ chối</option></select>
             <input name="resolution" class="form-control" placeholder="Hướng xử lý" aria-label="Hướng xử lý" required maxlength="1500">
             <button type="submit" class="btn btn-shop">Lưu kết quả</button>
         </form>
-    @elseif ($return->status === 'approved')
+    @elseif ($canPerformWork && $return->status === 'approved')
         <form method="post" action="{{ route('staff.returns.update', $return) }}" class="d-grid gap-2 return-form">
             @csrf @method('PATCH')
             <input type="hidden" name="status" value="received">
@@ -59,7 +60,7 @@
             @endif
             <button type="submit" class="btn btn-shop">Xác nhận đã nhận hàng</button>
         </form>
-    @elseif ($return->status === 'received')
+    @elseif ($canPerformWork && $return->status === 'received')
         <form method="post" action="{{ route('staff.returns.update', $return) }}" class="d-grid gap-2 return-form">
             @csrf @method('PATCH')
             <input type="hidden" name="status" value="refunded">

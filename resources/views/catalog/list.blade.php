@@ -63,7 +63,7 @@
     <section class="catalog-results" aria-labelledby="catalog-title">
         <div class="section-heading">
             <div>
-                <h1 id="catalog-title">{{ $term !== '' ? 'Kết quả tìm kiếm' : ($activeCategory?->name ?? ($topic ?: ($offer ? 'Sản phẩm khuyến mãi' : 'Danh mục sản phẩm'))) }}</h1>
+                <h1 id="catalog-title">{{ $healthGuide ? 'Sản phẩm liên quan đến '.$healthGuide->topic : ($term !== '' ? 'Kết quả tìm kiếm' : ($activeCategory?->name ?? ($topic ?: ($offer ? 'Sản phẩm khuyến mãi' : 'Danh mục sản phẩm')))) }}</h1>
                 <p>{{ $products->total() }} sản phẩm @if ($term !== '') cho “{{ $term }}” @endif</p>
             </div>
             <label class="d-flex align-items-center gap-2">Sắp xếp
@@ -74,7 +74,11 @@
                 </select>
             </label>
         </div>
-        @if ($topic)<p><a href="{{ route('articles.index', ['topic' => $topic]) }}">Đọc bài viết về {{ $topic }}</a></p>@endif
+        @if ($healthGuide)
+            <p><a href="{{ route('articles.show', $healthGuide->slug) }}">Đọc bài viết về {{ $healthGuide->topic }}</a></p>
+        @elseif ($topic)
+            <p><a href="{{ route('articles.index', ['topic' => $topic]) }}">Đọc bài viết về {{ $topic }}</a></p>
+        @endif
         <div class="product-grid">
             @forelse ($products as $product)
                 @include('catalog.card')

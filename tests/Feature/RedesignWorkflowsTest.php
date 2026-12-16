@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Consultation;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use Database\Seeders\CatalogSubcategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -15,15 +17,41 @@ class RedesignWorkflowsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_equipment_and_vitamin_subcategories_are_linked_and_filter_products(): void
+    {
+        $this->seed();
+        $this->seed(CatalogSubcategorySeeder::class);
+        $this->seed(CatalogSubcategorySeeder::class);
+        $this->addCatalogPhoto(...Product::whereIn('sku', ['AT-004', 'AT-002'])->get());
+        $homepage = $this->get(route('home'))->assertOk();
+
+        foreach ([
+            ['Thiết bị & vật tư y tế', 'Nhiệt kế', 'AT-004'],
+            ['Vitamin & khoáng chất', 'Vitamin đơn chất', 'AT-002'],
+        ] as [$rootName, $childName, $sku]) {
+            $root = Category::where('name', $rootName)->firstOrFail();
+            $child = $root->children()->where('name', $childName)->firstOrFail();
+            $product = Product::where('sku', $sku)->firstOrFail();
+            $this->assertEquals($child->id, $product->category_id);
+
+            $childUrl = route('products.index', ['category' => $child->id]);
+            $homepage->assertSee($childUrl);
+            $this->get($childUrl)->assertOk()->assertSee($product->name);
+            $this->get(route('products.index', ['category' => $root->id]))->assertOk()->assertSee($product->name);
+        }
+    }
+
     public function test_search_units_cod_and_returns_work_with_role_guards(): void
     {
         $this->seed();
         $product = Product::where('sku', 'AT-001')->firstOrFail();
         $other = Product::where('sku', 'AT-002')->firstOrFail();
         $product->update(['sale_units' => ['Bộ hai hộp' => 2]]);
+        $this->addCatalogPhoto($product);
         $this->getJson(route('products.suggestions', ['q' => 'AT-001']))->assertOk()->assertJsonPath('0.name', $product->name);
         $this->get(route('products.index', ['max' => 100]))->assertOk()->assertSee('Không tìm thấy');
         [$user, $staff, $admin] = $this->demoRoles();
+        $this->startWorkShift($staff);
         $this->actingAs($user)->patch(route('profile.update'), ['name' => 'Khách cập nhật', 'phone' => '0900000000'])->assertRedirect();
         $this->assertSame('Khách cập nhật', $user->fresh()->name);
         $this->postJson(route('cart.add', $product), ['quantity' => 2, 'sale_unit' => 'Bộ hai hộp'])->assertOk()->assertJsonPath('count', 4);
@@ -59,6 +87,7 @@ class RedesignWorkflowsTest extends TestCase
         Storage::fake('local');
         [$user, $staff] = $this->demoRoles();
         $pharmacist = User::where('role', 'pharmacist')->firstOrFail();
+        $this->startWorkShift($pharmacist);
         $this->actingAs($user)->post(route('consultations.store'), [
             'subject' => 'Kiểm thử', 'message' => 'Đơn mẫu', 'attachment' => UploadedFile::fake()->image('prescription.jpg'),
         ])->assertRedirect();
@@ -112,7 +141,7 @@ class RedesignWorkflowsTest extends TestCase
         $this->get(route('product-gallery-image', [$product, $photo]))->assertOk();
         $this->get(route('product-image', $product))->assertRedirect($photoUrl);
         $this->actingAs($user)->get(route('products.show', $product))->assertOk()
-            ->assertSee('Bộ 2')->assertSee('src="'.$photoUrl.'"', false)->assertDontSee('Chưa có ảnh bao bì của '.$product->name);
+            ->assertSee('Bộ 2')->assertSee('src="'.$photoUrl.'"', false)->assertDontSee('Chưa có ảnh sản phẩm của '.$product->name);
         $this->get(route('products.index', ['q' => $product->sku]))->assertOk()->assertSee('src="'.$photoUrl.'"', false);
     }
 

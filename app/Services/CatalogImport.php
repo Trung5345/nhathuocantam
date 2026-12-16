@@ -126,6 +126,7 @@ class CatalogImport
             'online_enabled' => ['nullable', 'boolean'],
             'source_url' => ['required', 'url:http,https', 'max:2048'],
             'information_source_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'price_source_url' => ['nullable', 'url:http,https', 'max:2048'],
             'source_checked_on' => ['required', 'date_format:Y-m-d'],
             'registration_number' => ['nullable', 'string', 'max:80'],
             'manufacturer' => ['nullable', 'string', 'max:255'],

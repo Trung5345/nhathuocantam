@@ -61,13 +61,6 @@
                                 @endforeach
                             </dl>
                         @endif
-                        @if ($product->information_source_url)
-                            <p class="catalog-instructions mt-3 mb-0">
-                                <a href="{{ $product->information_source_url }}" target="_blank" rel="noopener noreferrer">
-                                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Xem tài liệu hướng dẫn sử dụng
-                                </a>
-                            </p>
-                        @endif
                     @endif
 
                     @forelse (array_filter($content) as $name => $value)
@@ -83,7 +76,7 @@
                 </section>
             @endforeach
 
-            @if ($product->source_url || $product->health_topic_source_url || $product->image_license)
+            @if ($product->source_url || $product->information_source_url || $product->price_source_url || $product->health_topic_source_url || $product->image_license)
                 <details class="catalog-sources" @if ($showSources ?? false) open @endif>
                     <summary>
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
@@ -98,6 +91,12 @@
                                     · Đối chiếu ngày {{ $product->source_checked_on->format('d/m/Y') }}
                                 @endif
                             </li>
+                        @endif
+                        @if ($product->information_source_url)
+                            <li><a href="{{ $product->information_source_url }}" target="_blank" rel="noopener noreferrer">Xem tài liệu hướng dẫn sử dụng</a></li>
+                        @endif
+                        @if ($product->price_source_url)
+                            <li><a href="{{ $product->price_source_url }}" target="_blank" rel="noopener noreferrer">Nguồn giá tham khảo</a></li>
                         @endif
                         @if ($product->health_topic && $product->health_topic_source_url)
                             <li><a href="{{ $product->health_topic_source_url }}" target="_blank" rel="noopener noreferrer">Nguồn phân nhóm {{ $product->health_topic }}</a></li>

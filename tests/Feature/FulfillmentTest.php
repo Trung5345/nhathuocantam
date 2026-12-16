@@ -48,6 +48,9 @@ class FulfillmentTest extends TestCase
 
         $this->actingAs($customer)->post(route('staff.inventory.receive', $product), ['quantity' => 4])->assertForbidden();
         $this->actingAs($staff)->get(route('staff.inventory.index'))->assertOk();
+        $this->get(route('staff.inventory.show', $product))->assertOk()->assertDontSee('Số lượng nhập');
+        $this->post(route('staff.inventory.receive', $product), ['lot_number' => 'LATER', 'expires_on' => $later, 'quantity' => 4])->assertForbidden();
+        $this->startWorkShift($staff);
         $this->post(route('staff.inventory.receive', $product), ['lot_number' => 'LATER', 'expires_on' => $later, 'quantity' => 4])->assertRedirect();
         $this->post(route('staff.inventory.receive', $product), ['lot_number' => 'SOON', 'expires_on' => $soon, 'quantity' => 2])->assertRedirect();
         $this->post(route('staff.inventory.receive', $product), ['lot_number' => 'SOON', 'expires_on' => $later, 'quantity' => 2])->assertSessionHasErrors('lot_number');
@@ -77,6 +80,7 @@ class FulfillmentTest extends TestCase
         $this->patch(route('staff.orders.update', $order), ['status' => 'completed'])->assertSessionHasErrors('status');
         $this->patch(route('staff.orders.update', $order), ['status' => 'confirmed'])->assertRedirect();
         $this->travel(4)->days();
+        $this->startWorkShift($staff);
         $this->patch(route('staff.orders.update', $order), ['status' => 'shipping'])->assertSessionHasErrors('status');
         $this->patch(route('staff.orders.update', $order), ['status' => 'cancelled'])->assertSessionHasErrors('note');
         $this->patch(route('staff.orders.update', $order), ['status' => 'cancelled', 'note' => 'Khách yêu cầu'])->assertRedirect();
@@ -93,6 +97,7 @@ class FulfillmentTest extends TestCase
         $this->seed();
         $customer = User::where('role', 'user')->firstOrFail();
         $staff = User::where('role', 'staff')->firstOrFail();
+        $this->startWorkShift($staff);
         $product = Product::where('sku', 'AT-010')->firstOrFail();
         $today = now('Asia/Ho_Chi_Minh')->toDateString();
 
@@ -102,6 +107,8 @@ class FulfillmentTest extends TestCase
         $lot = $product->batches()->firstOrFail();
         $this->actingAs($customer)->postJson(route('cart.add', $product))->assertOk();
         $this->travel(2)->days();
+        $this->startWorkShift($staff);
+        $this->addCatalogPhoto($product);
         $this->get(route('products.show', $product))->assertOk()->assertSee('Hết hàng');
         $this->post(route('orders.store'), $this->delivery())->assertSessionHasErrors('cart');
         $this->assertDatabaseCount('orders', 0);
@@ -117,6 +124,7 @@ class FulfillmentTest extends TestCase
         $this->seed();
         $customer = User::where('role', 'user')->firstOrFail();
         $staff = User::where('role', 'staff')->firstOrFail();
+        $this->startWorkShift($staff);
         $product = Product::where('sku', 'AT-001')->firstOrFail();
         $stock = $product->stock;
 
@@ -139,11 +147,13 @@ class FulfillmentTest extends TestCase
     {
         $this->seed();
         $staff = User::where('role', 'staff')->firstOrFail();
+        $this->startWorkShift($staff);
         $product = Product::where('sku', 'AT-010')->firstOrFail();
         $this->actingAs($staff)->post(route('staff.inventory.receive', $product), [
             'lot_number' => 'EXP', 'expires_on' => now('Asia/Ho_Chi_Minh')->toDateString(), 'quantity' => 10,
         ])->assertSessionHasNoErrors();
         $this->travel(2)->days();
+        $this->startWorkShift($staff);
         $this->get(route('staff.inventory.index', ['stock' => 'empty', 'q' => $product->sku]))
             ->assertOk()->assertSee($product->sku);
         $this->get(route('staff.inventory.index', ['stock' => 'low', 'q' => $product->sku]))
@@ -160,6 +170,7 @@ class FulfillmentTest extends TestCase
         $this->seed();
         $customer = User::where('role', 'user')->firstOrFail();
         $staff = User::where('role', 'staff')->firstOrFail();
+        $this->startWorkShift($staff);
         $product = Product::where('sku', 'AT-001')->firstOrFail();
         $stock = $product->stock;
 
@@ -196,6 +207,7 @@ class FulfillmentTest extends TestCase
     {
         $this->seed();
         $staff = User::where('role', 'staff')->firstOrFail();
+        $this->startWorkShift($staff);
         $customer = User::where('role', 'user')->firstOrFail();
         $product = Product::where('sku', 'AT-010')->firstOrFail();
         $this->actingAs($staff)->post(route('staff.inventory.receive', $product), [

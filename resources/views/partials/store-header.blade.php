@@ -6,8 +6,8 @@
     <div class="container top-nav">
         @include('partials.wordmark', ['brandRoute' => route('home')])
         <form class="header-search" action="{{ route('products.index') }}" role="search" data-search="{{ route('products.suggestions') }}">
-            <label class="visually-hidden" for="site-search">Tên thuốc, hoạt chất hoặc mã sản phẩm</label>
-            <input id="site-search" type="search" name="q" maxlength="100" value="{{ $term ?? '' }}" autocomplete="off" placeholder="Tìm thuốc, hoạt chất, SKU">
+            <label class="visually-hidden" for="site-search">Tên thuốc, tên bệnh, hoạt chất hoặc mã sản phẩm</label>
+            <input id="site-search" type="search" name="q" maxlength="100" value="{{ $term ?? '' }}" autocomplete="off" placeholder="Tìm thuốc, tên bệnh, hoạt chất, SKU">
             <button type="submit" aria-label="Tìm kiếm"><i class="bi bi-search"></i><span class="store-search-label">Tìm kiếm</span></button>
             <div class="search-suggestions" id="product-suggestions" hidden></div>
         </form>
@@ -20,7 +20,7 @@
                 <a class="account-link" href="{{ route('login') }}"><i class="bi bi-person-circle"></i><span>Đăng nhập</span></a>
             @endauth
             @if (! auth()->check() || auth()->user()->role === 'user')
-                <a class="cart-link" href="{{ route('cart.index') }}"><i class="bi bi-bag"></i><span class="cart-label">Giỏ hàng</span><span class="cart-badge" data-cart-count>{{ array_sum(session('cart', [])) }}</span></a>
+                <a class="cart-link" href="{{ route('cart.index') }}"><i class="bi bi-bag" aria-hidden="true"></i><span class="visually-hidden">Giỏ hàng, <span data-cart-count>{{ array_sum(session('cart', [])) }}</span> sản phẩm</span></a>
             @endif
         </nav>
     </div>

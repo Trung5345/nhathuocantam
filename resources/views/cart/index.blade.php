@@ -16,7 +16,9 @@
                     <td>
                         @if ($product)
                             @include('catalog.table-product', ['productLink' => route('products.show', $product)])
-                            <small class="text-secondary">{{ $product->priceLabel() }}</small>
+                            @if ($priceLabel = $product->priceLabel())
+                                <small class="text-secondary">{{ $priceLabel }}</small>
+                            @endif
                             @if (! $product->canBuyOnline()) <p class="text-danger m-0">{{ $product->purchaseRestriction() }}</p>
                             @elseif ($product->sellableStock() < $quantity) <p class="text-danger m-0">Chỉ còn {{ $product->sellableStock() }} {{ $product->unit }}</p> @endif
                         @else
