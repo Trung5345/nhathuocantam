@@ -21,16 +21,28 @@ class OrderTrackingController extends Controller
     {
         $status = OrderStatus::tryFrom($request->string('status')->toString());
         $term = trim($request->string('q')->limit(100, '')->toString());
-        $orders = Order::withCount('items')->when($status, fn ($query) => $query->where('status', $status))
+        $sortOptions = ['priority' => 'Ưu tiên xử lý', 'newest' => 'Mới nhất', 'oldest' => 'Cũ nhất'];
+        $sort = $request->string('sort')->toString();
+        if (! isset($sortOptions[$sort])) {
+            $sort = $request->routeIs('staff.*') ? 'priority' : 'newest';
+        }
+
+        $query = Order::withCount('items')->when($status, fn ($query) => $query->where('status', $status))
             ->when($term !== '', fn ($query) => $query->where(function ($matches) use ($term) {
                 $matches->whereLike('recipient', '%'.$term.'%')->orWhereLike('phone', '%'.$term.'%');
                 if (ctype_digit($term)) {
                     $matches->orWhere('id', (int) $term);
                 }
-            }))
-            ->latest('id')->paginate(12)->withQueryString();
+            }));
+        if ($sort === 'priority') {
+            $active = OrderStatus::activeValues();
+            $query->orderByRaw('CASE status WHEN ? THEN 0 WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 ELSE 4 END', $active)
+                ->orderByRaw('CASE WHEN status IN (?, ?, ?, ?) THEN created_at END ASC', $active);
+        }
+        $direction = $sort === 'oldest' ? 'asc' : 'desc';
+        $orders = $query->orderBy('created_at', $direction)->orderBy('id', $direction)->paginate(12)->withQueryString();
 
-        return view('staff.orders', compact('status', 'orders', 'term'));
+        return view('staff.orders', compact('status', 'orders', 'term', 'sort', 'sortOptions'));
     }
 
     public function show(Order $order)

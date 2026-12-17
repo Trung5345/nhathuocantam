@@ -21,7 +21,7 @@ class ConsultationSeeder extends Seeder
         if (! Consultation::where($key)->exists()) {
             Consultation::unguarded(fn () => Consultation::updateOrCreate($key, [
                 'user_id' => $customer->id,
-                'subject' => 'Yêu cầu tư vấn mô phỏng',
+                'subject' => 'Yêu cầu tư vấn dược sĩ',
                 'message' => 'Yêu cầu mẫu dùng để trình diễn quy trình tiếp nhận. Không chứa thông tin sức khỏe cá nhân.',
             ]));
         }

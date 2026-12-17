@@ -47,19 +47,27 @@ class CustomerPasswordTest extends TestCase
         $this->assertAuthenticatedAs($customer);
     }
 
-    public function test_internal_roles_can_request_reset_and_change_password_from_profile(): void
+    public function test_internal_roles_can_request_reset_and_only_admin_can_change_password_from_profile(): void
     {
         Notification::fake();
         foreach (['admin', 'staff', 'pharmacist'] as $role) {
             $account = User::factory()->create(['role' => $role, 'password' => 'MatKhauCu123']);
             $this->post(route('password.email'), ['email' => $account->email])->assertSessionHas('success');
             Notification::assertSentTo($account, ResetPassword::class);
-            $this->actingAs($account)->get(route('profile.show'))->assertOk()->assertSee(route('profile.password.update'));
-            $this->patch(route('profile.password.update'), [
+            $profile = $this->actingAs($account)->get(route('profile.show'))->assertOk();
+            $change = $this->patch(route('profile.password.update'), [
                 'current_password' => 'MatKhauCu123', 'password' => 'MatKhauMoi123',
                 'password_confirmation' => 'MatKhauMoi123',
-            ])->assertRedirect(route('profile.show'));
-            $this->assertTrue(Hash::check('MatKhauMoi123', $account->fresh()->password));
+            ]);
+            if ($role === 'admin') {
+                $profile->assertSee(route('profile.password.update'));
+                $change->assertRedirect(route('profile.show'));
+                $this->assertTrue(Hash::check('MatKhauMoi123', $account->fresh()->password));
+            } else {
+                $profile->assertDontSee(route('profile.password.update'))->assertDontSee('Đổi mật khẩu');
+                $change->assertForbidden();
+                $this->assertTrue(Hash::check('MatKhauCu123', $account->fresh()->password));
+            }
             $this->post(route('logout'))->assertRedirect();
         }
     }

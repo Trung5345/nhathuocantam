@@ -23,7 +23,7 @@
         <tbody>
             @forelse ($consultations as $consultation)
                 <tr>
-                    <td><a href="{{ route($pharmacist ? 'pharmacist.consultations.show' : 'consultations.show', $consultation) }}">{{ $consultation->subject }}</a></td>
+                    <td><a class="text-decoration-none" href="{{ route($pharmacist ? 'pharmacist.consultations.show' : 'consultations.show', $consultation) }}">{{ $consultation->subject }}</a></td>
                     @if ($pharmacist)<td>{{ $consultation->customer->name }}</td><td>{{ $consultation->assignee?->name ?? "Chưa phân công" }}</td>@endif
                     <td class="text-nowrap">{{ $consultation->created_at->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') }}</td>
                     <td><span class="workflow-badge workflow-{{ $consultation->workflow_status }}">{{ $consultation->statusLabel() }}</span></td>

@@ -68,7 +68,7 @@
             <small class="text-secondary">Tối đa {{ number_format($refundLimit, 0, ',', '.') }} đ</small>
             <input name="refund_amount" type="number" class="form-control" placeholder="Số tiền hoàn (đ)" aria-label="Số tiền hoàn (đ)" min="{{ $refundLimit > 0 ? 1 : 0 }}" max="{{ $refundLimit }}" value="{{ $refundLimit }}" required>
             <input name="refund_note" class="form-control" placeholder="Ghi chú hoàn tiền" aria-label="Ghi chú hoàn tiền" required maxlength="1500">
-            <button type="submit" class="btn btn-shop">Ghi nhận hoàn tiền mô phỏng</button>
+            <button type="submit" class="btn btn-shop">Ghi nhận hoàn tiền</button>
         </form>
     @elseif ($return->status === 'refunded')
         {{ number_format($return->refund_amount, 0, ',', '.') }} đ · {{ $return->refund_note }}

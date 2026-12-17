@@ -2,6 +2,7 @@
     $workspaceRole = auth()->user()?->role;
     $workspace = in_array($workspaceRole, ['admin', 'staff', 'pharmacist'], true)
         && request()->routeIs($workspaceRole.'.*', 'profile.*', 'notifications.*');
+    $operationsWorkspace = $workspace && in_array($workspaceRole, ['staff', 'pharmacist'], true);
     $customerWorkspace = $workspaceRole === 'user'
         && request()->routeIs('user.dashboard', 'profile.*', 'orders.*', 'consultations.*', 'cart.index', 'checkout', 'notifications.*');
     $articlePage = request()->routeIs('articles.*');
@@ -31,20 +32,28 @@
     @endauth
     @stack('scripts')
 </head>
-<body @class(['workspace-page' => $workspace, 'workspace-admin' => $workspace && $workspaceRole === 'admin', 'storefront' => ! $workspace])>
+<body @class(['workspace-page' => $workspace, 'operations-workspace' => $operationsWorkspace, 'storefront' => ! $workspace])>
 <a href="#main-content" class="visually-hidden-focusable skip-link">Đến nội dung</a>
 @if ($workspace)
     <div class="workspace-shell">
-        <aside class="workspace-sidebar">
+        <aside class="workspace-sidebar" id="workspace-sidebar">
             @include('partials.wordmark', ['brandRoute' => route(auth()->user()->dashboardRoute())])
             @include('partials.workspace-nav')
+            @if ($operationsWorkspace)
+                <button class="workspace-sidebar-toggle" type="button" data-workspace-sidebar-toggle aria-controls="workspace-sidebar" aria-expanded="true" aria-label="Thu gọn thanh bên" hidden>
+                    <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i><span>Thu gọn</span>
+                </button>
+            @endif
         </aside>
         <div class="workspace-body">
             @include('partials.workspace-header')
             <main id="main-content" class="workspace-main">
                 @include('partials.flash')
-                @if (in_array($workspaceRole, ['staff', 'pharmacist'], true) && Gate::denies('perform-work'))
-                    <div class="alert alert-info">Bạn đang ngoài ca làm việc. <a class="alert-link" href="{{ route($workspaceRole.'.schedule.index') }}">Xem lịch làm việc</a></div>
+                @if ($operationsWorkspace && Gate::denies('perform-work'))
+                    <div class="alert workspace-shift-notice">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <div>Bạn đang ngoài ca làm việc. <a href="{{ route($workspaceRole.'.schedule.index') }}">Xem lịch làm việc <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+                    </div>
                 @endif
                 @yield('content')
             </main>

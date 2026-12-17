@@ -24,10 +24,12 @@
                 <td>{{ $product->sku }}</td><td>{{ $product->category->name }}</td>
                 <td class="text-nowrap">@include('catalog.price')</td><td>{{ $product->stock }}</td>
                 <td><div class="table-actions">
-                    <a class="btn btn-sm btn-outline-shop" href="{{ route('admin.products.edit', $product) }}">Sửa</a>
-                    <form method="post" action="{{ route('admin.products.destroy', $product) }}" data-confirm="Xóa sản phẩm này?">
-                        @csrf @method('DELETE') <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                    </form>
+                    @include('partials.record-actions', [
+                        'editUrl' => route('admin.products.edit', $product),
+                        'deleteUrl' => route('admin.products.destroy', $product),
+                        'recordName' => 'sản phẩm '.$product->name,
+                        'confirmation' => 'Xóa sản phẩm này?',
+                    ])
                 </div></td>
             </tr>
         @empty

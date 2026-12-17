@@ -131,7 +131,16 @@ class ConsultationController extends Controller
     public function respond(Request $request, Consultation $consultation)
     {
         Gate::authorize('respond', $consultation);
-        $data = $request->validate(['response' => ['required', 'string', 'max:5000']]);
+        $data = $request->validate([
+            'response' => ['required', 'string', 'max:5000'],
+            'intent' => ['sometimes', 'required', 'in:request_information,complete'],
+        ], ['intent.required' => 'Vui lòng chọn loại phản hồi.']);
+
+        if (($data['intent'] ?? 'complete') === 'request_information') {
+            $this->exchange($consultation, $request->user()->id, $data['response'], true);
+
+            return back()->with('success', 'Đã yêu cầu bổ sung thông tin.');
+        }
 
         DB::transaction(function () use ($consultation, $request, $data) {
             $this->lockPharmacist($request->user()->id);
@@ -263,10 +272,22 @@ class ConsultationController extends Controller
             }
             $item = Consultation::lockForUpdate()->findOrFail($consultation->id);
             $valid = $fromPharmacist
-                ? $item->workflow_status === 'processing' && $item->assigned_to === $actor
+                ? $item->canRequestInformation($actor)
                 : $item->workflow_status === 'information_needed' && $item->user_id === $actor;
             if (! $valid) {
                 throw ValidationException::withMessages(['body' => 'Trạng thái yêu cầu đã thay đổi.']);
+            }
+            if ($fromPharmacist && $item->workflow_status === 'answered') {
+                if ($item->response !== null) {
+                    $previous = $item->messages()->make([
+                        'user_id' => $actor,
+                        'body' => $item->response,
+                        'kind' => 'reply',
+                    ]);
+                    $previous->created_at = $item->reviewed_at ?? now();
+                    $previous->save();
+                }
+                $item->forceFill(['response' => null, 'reviewed_by' => null, 'reviewed_at' => null]);
             }
             $item->messages()->create([
                 'user_id' => $actor,

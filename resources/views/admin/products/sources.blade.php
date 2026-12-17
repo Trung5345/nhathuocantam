@@ -24,7 +24,7 @@
         <div class="col-sm-6">
             <label class="form-label" for="price_kind">Loại giá</label>
             <select class="form-select" id="price_kind" name="price_kind" required>
-                @foreach (['simulated' => 'Giá mô phỏng', 'reference' => 'Giá tham khảo', 'missing' => 'Chưa có giá (nhập 0)'] as $value => $label)
+                @foreach (['simulated' => 'Giá bán', 'reference' => 'Giá tham khảo', 'missing' => 'Chưa có giá (nhập 0)'] as $value => $label)
                     <option value="{{ $value }}" @selected(old('price_kind', $product->price_kind) === $value)>{{ $label }}</option>
                 @endforeach
             </select>
@@ -46,7 +46,7 @@
         @endforeach
         <div class="col-12">
             <input type="hidden" name="online_enabled" value="0">
-            <label class="form-check"><input class="form-check-input" type="checkbox" name="online_enabled" value="1" @checked(old('online_enabled', $product->online_enabled))> Mở đặt mua mô phỏng cho sản phẩm đủ điều kiện</label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="online_enabled" value="1" @checked(old('online_enabled', $product->online_enabled))> Cho phép đặt mua trực tuyến</label>
         </div>
     </div>
 </fieldset>

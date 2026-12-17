@@ -15,6 +15,45 @@ class ConsultationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_requesting_information_opens_the_customer_form_and_can_reopen_a_completed_case(): void
+    {
+        $customer = User::factory()->create();
+        $pharmacist = User::factory()->create(['role' => 'pharmacist']);
+        $other = User::factory()->create(['role' => 'pharmacist']);
+        $this->startWorkShift($pharmacist, $other);
+        $case = Consultation::create(['user_id' => $customer->id, 'subject' => 'Yêu cầu cần bổ sung', 'message' => 'Nội dung ban đầu']);
+        $respond = route('pharmacist.consultations.respond', $case);
+        $view = route('consultations.show', $case);
+        $supplement = route('consultations.supplement', $case);
+
+        $this->actingAs($pharmacist)->post(route('pharmacist.consultations.claim', $case))->assertSessionHasNoErrors();
+        $this->patch($respond, ['intent' => 'request_information', 'response' => 'Xin gửi thêm thông tin'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('information_needed', $case->fresh()->workflow_status);
+        $this->assertNull($case->fresh()->reviewed_at);
+        $this->patch($respond, ['intent' => 'complete', 'response' => 'Gửi trước khi khách bổ sung'])
+            ->assertSessionHasErrors('response');
+
+        $this->actingAs($customer)->get($view)->assertOk()
+            ->assertSee('Chờ bổ sung')->assertSee('Xin gửi thêm thông tin')->assertSee($supplement);
+        $this->post($supplement, ['body' => 'Thông tin khách bổ sung'])->assertSessionHasNoErrors();
+        $this->assertSame('processing', $case->fresh()->workflow_status);
+
+        $this->actingAs($pharmacist)->patch($respond, ['intent' => 'complete', 'response' => 'Kết quả lần đầu'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('answered', $case->fresh()->workflow_status);
+        $this->actingAs($other)->patch($respond, ['intent' => 'request_information', 'response' => 'Không được mở ca khác'])
+            ->assertSessionHasErrors('body');
+
+        $this->actingAs($pharmacist)->patch($respond, ['intent' => 'request_information', 'response' => 'Vui lòng bổ sung lần nữa'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('information_needed', $case->fresh()->workflow_status);
+        $this->assertNull($case->fresh()->reviewed_at);
+        $this->actingAs($customer)->get($view)->assertOk()
+            ->assertSee('Phản hồi trước của dược sĩ')->assertSee('Kết quả lần đầu')
+            ->assertSee('Vui lòng bổ sung lần nữa')->assertSee($supplement);
+    }
+
     public function test_prescription_access_and_pharmacist_response_are_restricted(): void
     {
         $this->seed(DemoAccountSeeder::class);

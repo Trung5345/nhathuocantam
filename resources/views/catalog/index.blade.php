@@ -15,68 +15,101 @@
     $devicesUrl = route('products.index', $deviceCategory ? ['category' => $deviceCategory->id] : ['type' => 'non_drug']);
     $personalCareCategory = $categories->firstWhere('name', 'Chăm sóc cá nhân');
     $personalCareUrl = route('products.index', $personalCareCategory ? ['category' => $personalCareCategory->id] : ['type' => 'non_drug']);
+    $offersUrl = route('products.index', $hasOffers ? ['offer' => 1] : []);
+    $primarySlides = $homeSlides->where('carousel', 'primary');
+    $secondarySlides = $homeSlides->where('carousel', 'secondary');
 @endphp
 <section class="store-spotlight" aria-label="Giới thiệu và ưu đãi An Tâm">
     <div id="campaign-carousel" class="carousel slide campaign-carousel campaign-primary"
         data-bs-interval="false" data-bs-wrap="true" role="region" aria-label="Giới thiệu nhà thuốc">
         @include('catalog.campaign-controls', [
             'carouselId' => 'campaign-carousel',
-            'slideLabels' => ['Giới thiệu An Tâm', 'Tư vấn đơn thuốc'],
+            'slideLabels' => array_merge(['Giới thiệu An Tâm', 'Tư vấn đơn thuốc'], $primarySlides->pluck('title')->all()),
             'showRotation' => false,
         ])
         <div class="carousel-inner">
             <div class="carousel-item active">
-                <div class="campaign campaign-main" style="--banner-photo: url('{{ route('home.slide-image', 'gioi-thieu', absolute: false) }}')">
-                    <div class="campaign-copy">
-                        <div class="campaign-tag"><i class="bi bi-heart-pulse"></i> Nhà thuốc An Tâm</div>
-                        <h1 id="store-heading">An tâm sức khỏe,<br>trọn vẹn niềm tin.</h1>
-                        <p>Thuốc không kê đơn và sản phẩm chăm sóc sức khỏe cho cả gia đình.</p>
-                        <a class="btn campaign-button" href="{{ route('products.index') }}">Khám phá sản phẩm</a>
+                @if ($homeSlides->has('gioi-thieu'))
+                    <h1 id="store-heading" class="visually-hidden">Nhà thuốc An Tâm</h1>
+                    @include('catalog.campaign-artwork', ['slideKey' => 'gioi-thieu', 'label' => 'Khám phá sản phẩm An Tâm', 'url' => route('products.index')])
+                @else
+                    <div class="campaign campaign-main">
+                        <div class="campaign-copy">
+                            <div class="campaign-tag"><i class="bi bi-heart-pulse"></i> Nhà thuốc An Tâm</div>
+                            <h1 id="store-heading">An tâm sức khỏe,<br>trọn vẹn niềm tin.</h1>
+                            <p>Thuốc không kê đơn và sản phẩm chăm sóc sức khỏe cho cả gia đình.</p>
+                            <a class="btn campaign-button" href="{{ route('products.index') }}">Khám phá sản phẩm</a>
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
             <div class="carousel-item">
-                <div class="campaign campaign-care">
-                    <div class="campaign-copy">
-                        <h2>Tư vấn đơn thuốc</h2>
-                        <p>Gửi ảnh hoặc PDF đơn thuốc và xem phản hồi của dược sĩ trong tài khoản.</p>
-                        <a class="btn campaign-button" href="{{ route($consultationRoute) }}">{{ $consultationLabel }}</a>
+                @if ($homeSlides->has('tu-van-don-thuoc'))
+                    @include('catalog.campaign-artwork', ['slideKey' => 'tu-van-don-thuoc', 'label' => $consultationLabel, 'url' => route($consultationRoute)])
+                @else
+                    <div class="campaign campaign-care">
+                        <div class="campaign-copy">
+                            <h2>Tư vấn đơn thuốc</h2>
+                            <p>Gửi ảnh hoặc PDF đơn thuốc và xem phản hồi của dược sĩ trong tài khoản.</p>
+                            <a class="btn campaign-button" href="{{ route($consultationRoute) }}">{{ $consultationLabel }}</a>
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
+            @foreach ($primarySlides as $slide)
+                <div class="carousel-item">
+                    @include('catalog.campaign-artwork', ['slideKey' => $slide->slide, 'label' => $slide->title])
+                </div>
+            @endforeach
         </div>
     </div>
     <div class="campaign-featured">
         <div id="offer-carousel" class="carousel slide campaign-carousel campaign-secondary" data-campaign-carousel
             data-bs-interval="2000" data-bs-wrap="true" role="region" aria-label="Ưu đãi và thiết bị y tế">
-            @include('catalog.campaign-controls', ['carouselId' => 'offer-carousel', 'slideLabels' => ['Mua hàng và ưu đãi', 'Thiết bị theo dõi sức khỏe']])
+            @include('catalog.campaign-controls', [
+                'carouselId' => 'offer-carousel',
+                'slideLabels' => array_merge(['Mua hàng và ưu đãi', 'Thiết bị theo dõi sức khỏe'], $secondarySlides->pluck('title')->all()),
+            ])
             <div class="carousel-inner">
                 <div class="carousel-item active">
-                    <div class="campaign campaign-offer">
-                        <div class="campaign-copy">
-                            @if ($promotion)
-                                <h2>Giảm {{ $promotion->discount_percent }}% đơn hàng</h2>
-                                <p>Mã <strong>{{ $promotion->code }}</strong> · Đến {{ $promotion->ends_on->format('d/m') }}</p>
-                            @elseif ($hasOffers)
-                                <h2>Ưu đãi khi mua hàng</h2>
-                                <p>Xem các sản phẩm đang có giá ưu đãi trên An Tâm.</p>
-                            @else
-                                <h2>Thanh toán khi nhận hàng</h2>
-                                <p>Chọn địa chỉ giao hàng và đặt COD.</p>
-                            @endif
-                            <a class="btn campaign-button" href="{{ route('products.index', $hasOffers ? ['offer' => 1] : []) }}">{{ $hasOffers ? 'Xem ưu đãi' : 'Xem sản phẩm' }}</a>
+                    @if ($homeSlides->has('uu-dai'))
+                        @include('catalog.campaign-artwork', ['slideKey' => 'uu-dai', 'label' => $hasOffers ? 'Xem ưu đãi' : 'Xem sản phẩm', 'url' => $offersUrl])
+                    @else
+                        <div class="campaign campaign-offer">
+                            <div class="campaign-copy">
+                                @if ($promotion)
+                                    <h2>Giảm {{ $promotion->discount_percent }}% đơn hàng</h2>
+                                    <p>Mã <strong>{{ $promotion->code }}</strong> · Đến {{ $promotion->ends_on->format('d/m') }}</p>
+                                @elseif ($hasOffers)
+                                    <h2>Ưu đãi khi mua hàng</h2>
+                                    <p>Xem các sản phẩm đang có giá ưu đãi trên An Tâm.</p>
+                                @else
+                                    <h2>Thanh toán khi nhận hàng</h2>
+                                    <p>Chọn địa chỉ giao hàng và đặt COD.</p>
+                                @endif
+                                <a class="btn campaign-button" href="{{ $offersUrl }}">{{ $hasOffers ? 'Xem ưu đãi' : 'Xem sản phẩm' }}</a>
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
                 <div class="carousel-item">
-                    <div class="campaign campaign-devices" style="--banner-photo: url('{{ route('home.slide-image', 'theo-doi-suc-khoe', absolute: false) }}')">
-                        <div class="campaign-copy">
-                            <h2>Theo dõi sức khỏe tại nhà</h2>
-                            <p>Máy đo huyết áp, nhiệt kế và vật tư sơ cứu.</p>
-                            <a class="btn campaign-button" href="{{ $devicesUrl }}">Xem thiết bị y tế</a>
+                    @if ($homeSlides->has('theo-doi-suc-khoe'))
+                        @include('catalog.campaign-artwork', ['slideKey' => 'theo-doi-suc-khoe', 'label' => 'Xem thiết bị y tế', 'url' => $devicesUrl])
+                    @else
+                        <div class="campaign campaign-devices">
+                            <div class="campaign-copy">
+                                <h2>Theo dõi sức khỏe tại nhà</h2>
+                                <p>Máy đo huyết áp, nhiệt kế và vật tư sơ cứu.</p>
+                                <a class="btn campaign-button" href="{{ $devicesUrl }}">Xem thiết bị y tế</a>
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
+                @foreach ($secondarySlides as $slide)
+                    <div class="carousel-item">
+                        @include('catalog.campaign-artwork', ['slideKey' => $slide->slide, 'label' => $slide->title])
+                    </div>
+                @endforeach
             </div>
         </div>
         <div class="spotlight-actions">

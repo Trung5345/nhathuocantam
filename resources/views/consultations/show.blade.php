@@ -2,6 +2,7 @@
 @section('title', 'Chi tiết tư vấn · An Tâm')
 @section('content')
 @php($canConsult = $pharmacist && Gate::allows('perform-work'))
+@php($canRequestInformation = $canConsult && $consultation->canRequestInformation(auth()->id()))
 <a class="back-link" href="{{ route($pharmacist ? 'pharmacist.consultations.index' : 'consultations.index') }}">Về danh sách yêu cầu</a>
 <div class="section-heading">
     <h1 class="text-break">{{ $consultation->subject }}</h1>
@@ -32,7 +33,11 @@
         <p class="product-description">{{ $consultation->message }}</p>
         @foreach ($consultation->messages as $message)
             <div class="consultation-message">
-                <strong>{{ $message->kind === 'request' ? 'Dược sĩ yêu cầu bổ sung' : 'Khách đã bổ sung' }}</strong>
+                <strong>{{ match ($message->kind) {
+                    'request' => 'Dược sĩ yêu cầu bổ sung',
+                    'reply' => 'Phản hồi trước của dược sĩ',
+                    default => 'Khách đã bổ sung',
+                } }}</strong>
                 @if ($message->body !== '')<p class="product-description mb-0">{{ $message->body }}</p>@endif
                 @if ($message->attachment)
                     <div><a href="{{ route('consultations.supplement.attachment', [$consultation, $message]) }}">Tải tệp bổ sung</a></div>
@@ -43,21 +48,18 @@
             <hr><h2>Phản hồi của dược sĩ</h2>
             <p class="text-secondary">{{ $consultation->reviewer?->name }} · {{ $consultation->reviewed_at->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') }}</p>
             <p class="product-description">{{ $consultation->response }}</p>
+            @if ($canRequestInformation)
+                <details class="consultation-action mt-3" @if (old('intent') === 'request_information') open @endif>
+                    <summary>Mở lại và yêu cầu khách bổ sung</summary>
+                    @include('consultations.pharmacist-message-form', ['reopening' => true])
+                </details>
+            @endif
         @elseif ($canConsult && $consultation->assigned_to === null && in_array($consultation->workflow_status, ['pending', 'information_needed'], true))
             <form method="post" action="{{ route('pharmacist.consultations.claim', $consultation) }}">@csrf<button class="btn btn-shop" type="submit">Tiếp nhận yêu cầu</button></form>
-        @elseif ($canConsult && $consultation->assigned_to === auth()->id() && $consultation->workflow_status === 'processing')
-            <details class="consultation-action"><summary>Yêu cầu khách bổ sung thông tin</summary>
-                <form method="post" action="{{ route('pharmacist.consultations.request-info', $consultation) }}" class="d-grid gap-2">
-                    @csrf <label for="info-body" class="form-label">Nội dung cần bổ sung</label><textarea id="info-body" class="form-control" rows="3" name="body" maxlength="5000" required>{{ old('body') }}</textarea>
-                    <div><button class="btn btn-outline-shop" type="submit">Gửi yêu cầu bổ sung</button></div>
-                </form>
-            </details>
-            <form method="post" action="{{ route('pharmacist.consultations.respond', $consultation) }}" class="d-grid gap-2 mt-3">
-                @csrf @method('PATCH')
-                <div><label class="form-label" for="response">Kết quả kiểm tra và nội dung tư vấn</label><textarea class="form-control" name="response" id="response" rows="5" maxlength="5000" required>{{ old('response') }}</textarea></div>
-                <div><button class="btn btn-shop" type="submit">Gửi phản hồi và hoàn thành</button></div>
-            </form>
+        @elseif ($canRequestInformation)
+            @include('consultations.pharmacist-message-form', ['reopening' => false])
         @elseif (! $pharmacist && $consultation->workflow_status === 'information_needed')
+            <hr><h2>Bổ sung thông tin</h2>
             <form method="post" action="{{ route('consultations.supplement', $consultation) }}" enctype="multipart/form-data" class="d-grid gap-2">
                 @csrf <label for="supplement-body" class="form-label">Thông tin bổ sung</label><textarea id="supplement-body" class="form-control" rows="4" name="body" maxlength="5000">{{ old('body') }}</textarea>
                 <div>

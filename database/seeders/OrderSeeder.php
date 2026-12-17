@@ -33,15 +33,15 @@ class OrderSeeder extends Seeder
                 $product = Product::lockForUpdate()->findOrFail($candidate->id);
                 $placedAt = now()->subDays(3 - $number);
                 $order = Order::unguarded(fn () => Order::updateOrCreate($key, [
-                    'user_id' => $customer->id, 'recipient' => 'Khách mô phỏng', 'phone' => '0900000000',
-                    'province' => 'Thành phố Hồ Chí Minh', 'address' => 'Địa chỉ mô phỏng',
+                    'user_id' => $customer->id, 'recipient' => $customer->name, 'phone' => '0900000000',
+                    'province' => 'Thành phố Hồ Chí Minh', 'address' => 'Chưa cập nhật địa chỉ giao hàng',
                     'total' => $product->price, 'status' => $status, 'created_at' => $placedAt,
                 ]));
                 $inventory->allocate($product, 1, $order);
                 $order->items()->updateOrCreate(['product_id' => $product->id], [
                     'product_name' => $product->name, 'price' => $product->price, 'quantity' => 1,
                 ]);
-                $event = $order->statusUpdates()->make(['status' => $status, 'user_id' => $customer->id, 'note' => 'Đơn hàng được tạo để minh họa.']);
+                $event = $order->statusUpdates()->make(['status' => $status, 'user_id' => $customer->id]);
                 $event->created_at = $placedAt;
                 $event->save();
             }, 3);

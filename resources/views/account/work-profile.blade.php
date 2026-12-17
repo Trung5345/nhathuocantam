@@ -1,7 +1,16 @@
 @extends('layout')
-@section('title', 'Hồ sơ cá nhân · An Tâm')
+@php($heading = ($editing ?? false) ? 'Sửa hồ sơ làm việc' : 'Hồ sơ cá nhân'))
+@section('title', $heading.' · An Tâm')
 @section('content')
-<div class="workspace-title"><h1>Hồ sơ cá nhân</h1></div>
+<div class="workspace-title">
+    <div>
+        <h1>{{ $heading }}</h1>
+        @unless($editing ?? false)<p>Liên hệ quản trị viên nếu cần cập nhật hồ sơ.</p>@endunless
+    </div>
+    @if ($editing ?? false)
+        <a class="btn btn-outline-shop" href="{{ route('admin.accounts.index') }}">Về quản lý tài khoản</a>
+    @endif
+</div>
 
 <div class="work-profile-layout">
     <section class="workspace-panel work-profile-card" aria-labelledby="work-account-heading">
@@ -30,7 +39,8 @@
         </dl>
     </section>
 
-    <form action="{{ route('profile.update') }}" method="post" class="workspace-panel work-profile-card work-profile-form">
+    @if ($editing ?? false)
+    <form action="{{ route('admin.accounts.profile.update', $account) }}" method="post" class="workspace-panel work-profile-card work-profile-form">
         @csrf @method('PATCH')
         <fieldset class="work-profile-fields">
             <legend>Thông tin liên hệ</legend>
@@ -61,6 +71,24 @@
         </fieldset>
         <div class="work-profile-actions"><button class="btn btn-shop" type="submit">Lưu hồ sơ</button></div>
     </form>
+    @else
+        <div class="workspace-panel work-profile-card work-profile-form">
+            <section aria-labelledby="work-contact-heading">
+                <h2 id="work-contact-heading" class="h6 fw-bold">Thông tin liên hệ</h2>
+                <dl class="work-profile-details work-profile-fields">
+                    <div><dt>Họ và tên</dt><dd>{{ $account->name }}</dd></div>
+                    <div><dt>Số điện thoại</dt><dd>{{ $account->phone ?: 'Chưa cập nhật' }}</dd></div>
+                </dl>
+            </section>
+            <section aria-labelledby="work-details-heading">
+                <h2 id="work-details-heading" class="h6 fw-bold">Thông tin công việc</h2>
+                <dl class="work-profile-details work-profile-fields">
+                    <div><dt>Bộ phận</dt><dd>{{ $account->department ?: 'Chưa cập nhật' }}</dd></div>
+                    <div><dt>Nơi làm việc</dt><dd>{{ $account->work_location ?: 'Chưa cập nhật' }}</dd></div>
+                    <div><dt>Số máy lẻ</dt><dd>{{ $account->work_extension ?: 'Chưa cập nhật' }}</dd></div>
+                </dl>
+            </section>
+        </div>
+    @endif
 </div>
-@include('account.password-panel')
 @endsection

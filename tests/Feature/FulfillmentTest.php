@@ -13,6 +13,30 @@ class FulfillmentTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_staff_orders_prioritize_active_work_and_can_sort_by_placement_date(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+        $customer = User::factory()->create();
+        $orders = [];
+        foreach ([
+            'completed' => [OrderStatus::Completed, '2026-12-17 05:00:00'],
+            'new_pending' => [OrderStatus::Pending, '2026-12-17 04:00:00'],
+            'old_pending' => [OrderStatus::Pending, '2026-12-16 04:00:00'],
+            'shipping' => [OrderStatus::Shipping, '2026-12-17 03:00:00'],
+        ] as $key => [$status, $createdAt]) {
+            $order = new Order($this->delivery() + ['user_id' => $customer->id, 'total' => 15000]);
+            $order->forceFill(['status' => $status, 'created_at' => $createdAt])->save();
+            $orders[$key] = 'Đơn #'.$order->id;
+        }
+
+        $this->actingAs($staff)->get(route('staff.orders.index'))->assertOk()
+            ->assertSeeInOrder([$orders['old_pending'], $orders['new_pending'], $orders['shipping'], $orders['completed']]);
+        $this->get(route('staff.orders.index', ['sort' => 'newest']))->assertOk()
+            ->assertSeeInOrder([$orders['completed'], $orders['new_pending'], $orders['shipping'], $orders['old_pending']]);
+        $this->get(route('staff.orders.index', ['status' => 'shipping']))->assertOk()
+            ->assertSee($orders['shipping'])->assertDontSee($orders['old_pending']);
+    }
+
     public function test_customer_can_cancel_only_their_pending_order_and_restore_stock_once(): void
     {
         $this->seed();
@@ -200,7 +224,7 @@ class FulfillmentTest extends TestCase
         $this->patch($action, $refund)->assertSessionHasNoErrors();
         $this->patch($action, $refund)->assertSessionHasErrors('status');
         $this->assertSame('refunded', $return->fresh()->status);
-        $this->actingAs($customer)->get(route('orders.show', $order))->assertOk()->assertSee('Hoàn tiền mô phỏng');
+        $this->actingAs($customer)->get(route('orders.show', $order))->assertOk()->assertSee('Số tiền hoàn đã ghi nhận');
     }
 
     public function test_partial_return_limits_restock_by_lot_and_refund_by_received_value(): void

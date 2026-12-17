@@ -210,7 +210,7 @@ class CartController extends Controller
             return redirect()->route('orders.success', $order);
         }
 
-        return redirect()->route('orders.index')->with('success', 'Đã đặt đơn hàng mô phỏng #'.$order->id.'.');
+        return redirect()->route('orders.index')->with('success', 'Đã đặt đơn hàng #'.$order->id.'.');
     }
 
     public function orders(Request $request)

@@ -9,19 +9,14 @@
     <time class="dashboard-date" datetime="{{ $today->toDateString() }}"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ $today->format('d/m/Y') }}</time>
 </div>
 
-<section class="admin-metrics" aria-label="Chỉ số hoạt động">
+<section class="workspace-metrics" aria-label="Chỉ số hoạt động">
     @foreach ([
         ['Đơn hàng', $orders, ($statusTotals['completed'] ?? 0).' đơn hoàn tất', 'receipt', 'violet', 'admin.orders.index'],
         ['Doanh thu đơn hoàn tất', $revenue, 'Trước hoàn tiền', 'wallet2', 'teal', 'admin.report'],
         ['Sản phẩm', $products, $stock['low']['count'].' sản phẩm sắp hết', 'boxes', 'blue', 'admin.products.index'],
         ['Tài khoản', $users, 'Quản lý tài khoản và phân quyền', 'people', 'amber', 'admin.accounts.index'],
     ] as [$label, $value, $detail, $icon, $tone, $destination])
-        <a class="admin-metric admin-metric-{{ $tone }}" href="{{ route($destination) }}">
-            <span class="admin-metric-icon"><i class="bi bi-{{ $icon }}" aria-hidden="true"></i></span>
-            <span class="admin-metric-label">{{ $label }}</span>
-            <strong>{{ number_format($value, 0, ',', '.') }}{{ $destination === 'admin.report' ? ' đ' : '' }}</strong>
-            <span class="admin-metric-detail">{{ $detail }}</span>
-        </a>
+        @include('dashboard.metric', ['url' => route($destination), 'suffix' => $destination === 'admin.report' ? ' đ' : ''])
     @endforeach
 </section>
 

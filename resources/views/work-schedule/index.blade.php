@@ -49,23 +49,27 @@
                                 $end = min($shift->ends_at, $nextDay)->timezone($shift::TIMEZONE);
                             @endphp
                             <div class="work-week-shift">
-                                <strong class="text-nowrap">
+                                <strong>
                                     <time datetime="{{ $start->toIso8601String() }}" title="{{ $start->format('d/m/Y H:i') }}">{{ $start->format('H:i') }}</time> –
                                     <time datetime="{{ $end->toIso8601String() }}" title="{{ $end->format('d/m/Y H:i') }}">{{ $end == $nextDay ? '24:00' : $end->format('H:i') }}</time>
                                 </strong>
-                                @if ($admin)
-                                    <div class="fw-semibold">{{ $shift->assignee->name }}</div>
-                                    <small class="text-secondary">{{ $shift->assignee->roleLabel() }} · {{ $shift->assignee->email }}</small>
+                                @if ($admin || $shift->note)
+                                    <div class="work-week-shift-details">
+                                        @if ($admin)
+                                            <div class="fw-semibold">{{ $shift->assignee->name }}</div>
+                                            <small class="d-block text-secondary">{{ $shift->assignee->roleLabel() }} · {{ $shift->assignee->email }}</small>
+                                        @endif
+                                        @if ($shift->note)<div class="mt-1">{{ $shift->note }}</div>@endif
+                                    </div>
                                 @endif
-                                @if ($shift->note)<div class="mt-1">{{ $shift->note }}</div>@endif
                                 @if ($admin)
-                                    <div class="d-flex flex-wrap gap-2 mt-2">
-                                        <a class="btn btn-sm btn-outline-shop" href="{{ route('admin.schedule.edit', ['shift' => $shift, 'week' => $week->toDateString()]) }}">Sửa</a>
-                                        <form method="post" action="{{ route('admin.schedule.destroy', ['shift' => $shift, 'week' => $week->toDateString()]) }}"
-                                            data-confirm="Xóa ca làm việc của {{ $shift->assignee->name }}?">
-                                            @csrf @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
-                                        </form>
+                                    <div class="work-week-shift-actions">
+                                        @include('partials.record-actions', [
+                                            'editUrl' => route('admin.schedule.edit', ['shift' => $shift, 'week' => $week->toDateString()]),
+                                            'deleteUrl' => route('admin.schedule.destroy', ['shift' => $shift, 'week' => $week->toDateString()]),
+                                            'recordName' => 'ca làm việc của '.$shift->assignee->name,
+                                            'confirmation' => 'Xóa ca làm việc của '.$shift->assignee->name.'?',
+                                        ])
                                     </div>
                                 @endif
                             </div>

@@ -15,6 +15,22 @@ class SourcedCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_foreign_reference_price_displays_without_making_a_prescription_purchasable(): void
+    {
+        $this->seed();
+        $product = Product::where('sku', 'AT-001')->firstOrFail();
+        $product->update(['sku' => 'FDA-59630-711', 'product_type' => 'prescription', 'price' => 0, 'price_kind' => 'missing']);
+        $this->addCatalogPhoto($product);
+
+        $this->get(route('products.show', $product))->assertOk()
+            ->assertSee('7.090 JPY')
+            ->assertSee('Giá tham khảo tại Nhật Bản')
+            ->assertSee('Nguồn giá tham khảo nước ngoài');
+        $this->get(route('products.index', ['q' => $product->name]))->assertOk()
+            ->assertSee('7.090 JPY');
+        $this->postJson(route('cart.add', $product))->assertUnprocessable();
+    }
+
     public function test_prescriptions_are_blocked_even_if_stocked_or_already_in_the_cart(): void
     {
         $this->seed();

@@ -4,7 +4,6 @@
 <a class="back-link" href="{{ route('consultations.index') }}">Về danh sách yêu cầu</a>
 <section class="form-panel">
     <h1>Gửi yêu cầu tư vấn</h1>
-    <p class="text-secondary">Dùng dữ liệu mẫu khi trình diễn đồ án.</p>
     <form class="d-grid gap-3" action="{{ route('consultations.store') }}" method="post" enctype="multipart/form-data">
         @csrf
         <div><label class="form-label" for="subject">Tiêu đề</label><input class="form-control" name="subject" id="subject" maxlength="150" value="{{ old('subject') }}" required></div>

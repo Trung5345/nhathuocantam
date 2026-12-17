@@ -89,10 +89,19 @@ class Product extends Model
 
         return match ($this->price_kind) {
             'reference' => 'Giá tham khảo · '.($this->price_collected_on?->format('d/m/Y') ?? 'Cần bổ sung ngày thu thập'),
-            'missing' => 'Chưa có giá',
+            'missing' => $this->product_type === ProductType::Prescription ? 'Chưa có giá tại Việt Nam' : 'Chưa có giá',
             'simulated' => $this->product_type === ProductType::OTC ? 'Giá danh mục' : null,
             default => null,
         };
+    }
+
+    public function foreignPriceReference(): ?array
+    {
+        if ($this->price_kind !== 'missing' || $this->product_type !== ProductType::Prescription) {
+            return null;
+        }
+
+        return config('foreign-drug-prices.products.'.$this->sku);
     }
 
     public function batches(): HasMany

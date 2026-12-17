@@ -17,8 +17,12 @@
             <tr>
                 @foreach ($columns as $key => [$label,$type])<td>{{ $type === 'checkbox' ? ($item->{$key} ? 'Công khai' : 'Bản nháp') : ($item->{$key} ?: '—') }}</td>@endforeach
                 <td><div class="table-actions">
-                    <a class="btn btn-sm btn-outline-shop" href="{{ route('admin.'.$resource.'.edit', $item->id) }}">Sửa</a>
-                    <form action="{{ route('admin.'.$resource.'.destroy', $item->id) }}" method="post" data-confirm="Bạn có muốn xóa bản ghi này?">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button></form>
+                    @include('partials.record-actions', [
+                        'editUrl' => route('admin.'.$resource.'.edit', $item->id),
+                        'deleteUrl' => route('admin.'.$resource.'.destroy', $item->id),
+                        'recordName' => mb_strtolower($title).' '.($item->title ?? $item->name),
+                        'confirmation' => 'Bạn có muốn xóa bản ghi này?',
+                    ])
                 </div></td>
             </tr>
         @empty <tr><td colspan="{{ count($columns)+1 }}">Chưa có bản ghi phù hợp.</td></tr>

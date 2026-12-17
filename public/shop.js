@@ -1,6 +1,51 @@
 let toastTimer;
 let addingToCart = false;
 
+const sidebarToggle = document.querySelector('[data-workspace-sidebar-toggle]');
+if (sidebarToggle) {
+    const shell = sidebarToggle.closest('.workspace-shell');
+    const label = sidebarToggle.querySelector('span');
+    const setCollapsed = (collapsed) => {
+        shell.classList.toggle('sidebar-is-collapsed', collapsed);
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+        sidebarToggle.setAttribute('aria-label', collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+        label.textContent = collapsed ? 'Mở rộng' : 'Thu gọn';
+    };
+
+    sidebarToggle.hidden = false;
+    sidebarToggle.addEventListener('click', () => {
+        setCollapsed(!shell.classList.contains('sidebar-is-collapsed'));
+    });
+}
+
+document.querySelectorAll('[data-cart-quantity]').forEach((form) => {
+    const field = form.elements.quantity;
+    const previous = Number(field.defaultValue);
+    const min = Number(field.min);
+    const max = Number(field.max);
+    const steps = form.querySelectorAll('[data-cart-step]');
+    const save = form.querySelector('[type="submit"]');
+
+    const sync = () => {
+        const quantity = field.valueAsNumber;
+        steps[0].disabled = !Number.isFinite(quantity) || quantity <= min;
+        steps[1].disabled = !Number.isFinite(quantity) || quantity >= max;
+        save.hidden = quantity === previous;
+    };
+
+    for (const step of steps) {
+        step.hidden = false;
+        step.addEventListener('click', () => {
+            const quantity = field.valueAsNumber + Number(step.dataset.cartStep);
+            field.value = Math.min(max, Math.max(min, quantity));
+            sync();
+            form.requestSubmit();
+        });
+    }
+    field.addEventListener('input', sync);
+    sync();
+});
+
 document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     const field = document.getElementById(button.dataset.passwordToggle);
     const icon = button.querySelector('i');
@@ -127,7 +172,6 @@ confirmModal?.querySelector('[data-confirm-submit]')?.addEventListener('click', 
     if (pendingForm) HTMLFormElement.prototype.submit.call(pendingForm);
 });
 
-document.querySelector('[data-catalog-sort]')?.addEventListener('change', (event) => event.target.form.requestSubmit());
 document.querySelectorAll('[data-gallery-thumb]').forEach((button) => {
     button.addEventListener('click', () => {
         const main = document.querySelector('[data-gallery-main]');
@@ -228,6 +272,40 @@ if (storeHeader && window.ResizeObserver) {
     new ResizeObserver(updateHeaderHeight).observe(storeHeader);
 }
 
+const primaryBannerImages = document.querySelectorAll('.campaign-primary .campaign-artwork img');
+if (primaryBannerImages.length) {
+    const edgeSample = document.createElement('canvas');
+    edgeSample.width = 16;
+    edgeSample.height = 8;
+    const pixels = edgeSample.getContext('2d', { willReadFrequently: true });
+    const addMatchingBackdrop = (image) => {
+        if (!pixels || !image.naturalWidth) return;
+
+        // Keep the page background visible through artwork with transparent side edges.
+        try {
+            pixels.clearRect(0, 0, edgeSample.width, edgeSample.height);
+            pixels.drawImage(image, 0, 0, edgeSample.width, edgeSample.height);
+            const left = pixels.getImageData(0, 0, 1, edgeSample.height).data;
+            const right = pixels.getImageData(edgeSample.width - 1, 0, 1, edgeSample.height).data;
+            const solidEdge = (edge) => edge.every((value, index) => index % 4 !== 3 || value >= 245);
+            if (!solidEdge(left) || !solidEdge(right)) return;
+
+            const artwork = image.parentElement;
+            artwork.style.setProperty('--campaign-backdrop', `url("${image.currentSrc}")`);
+            artwork.classList.add('has-matching-backdrop');
+        } catch {
+            // The banner itself can still render when pixel sampling is unavailable.
+        }
+    };
+    primaryBannerImages.forEach((image) => {
+        if (image.complete) {
+            addMatchingBackdrop(image);
+        } else {
+            image.addEventListener('load', () => addMatchingBackdrop(image), { once: true });
+        }
+    });
+}
+
 document.querySelectorAll('[data-campaign-carousel]').forEach((campaignCarousel) => {
     if (!window.bootstrap?.Carousel) return;
     const carousel = window.bootstrap.Carousel.getOrCreateInstance(campaignCarousel, { pause: false });
@@ -266,17 +344,47 @@ document.querySelectorAll('[data-campaign-carousel]').forEach((campaignCarousel)
     syncRotation();
 });
 
-const priceFilter = document.querySelector('[data-price-filter]');
-priceFilter?.addEventListener('change', (event) => {
-    if (event.target.name === 'price_range') {
-        priceFilter.querySelectorAll('input[type=number]').forEach((input) => { input.value = ''; });
-    }
-});
-priceFilter?.addEventListener('input', (event) => {
-    if (event.target.type !== 'number') return;
-    const selected = priceFilter.querySelector('input[type=radio]:checked');
-    if (selected) selected.checked = false;
-});
+const catalogFilter = document.getElementById('catalog-filter');
+if (catalogFilter) {
+    const priceFilter = catalogFilter.querySelector('[data-price-filter]');
+    const priceRange = priceFilter.querySelector('select[name=price_range]');
+    const customPrices = priceFilter.querySelector('.catalog-price-inputs');
+    const priceInputs = [...customPrices.querySelectorAll('input[type=number]')];
+    let priceTimer;
+
+    const syncPriceInputs = () => { customPrices.hidden = priceRange.value !== 'custom'; };
+
+    const applyFilters = () => {
+        clearTimeout(priceTimer);
+        catalogFilter.requestSubmit();
+    };
+
+    catalogFilter.addEventListener('change', (event) => {
+        const control = event.target;
+        if (control === priceRange) {
+            syncPriceInputs();
+            if (priceRange.value === 'custom') {
+                clearTimeout(priceTimer);
+                return;
+            }
+            priceInputs.forEach((input) => { input.value = ''; });
+        }
+        if (control.matches('select, input[type=checkbox]')) {
+            applyFilters();
+        }
+    });
+    customPrices.addEventListener('focusout', (event) => {
+        if (customPrices.contains(event.relatedTarget)) return;
+        if (priceInputs.some((input) => input.value !== input.defaultValue)) {
+            priceTimer = setTimeout(applyFilters, 200);
+        }
+    });
+    customPrices.addEventListener('focusin', () => clearTimeout(priceTimer));
+    catalogFilter.addEventListener('submit', () => clearTimeout(priceTimer));
+    document.querySelector('[data-catalog-sort]')?.addEventListener('change', applyFilters);
+    catalogFilter.querySelector('[data-filter-submit]').hidden = true;
+    syncPriceInputs();
+}
 
 const brandFilter = document.querySelector('[data-brand-filter]');
 if (brandFilter) {

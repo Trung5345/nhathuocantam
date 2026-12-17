@@ -45,7 +45,7 @@
             @if ($promotion)<small class="text-secondary">Đã áp dụng {{ $promotion->code }}. Để bỏ mã, xóa nội dung ô rồi bấm Áp dụng.</small>@endif
         </div>
         <fieldset class="order-panel"><legend class="h6">Phương thức thanh toán</legend><label><input type="radio" name="payment_method" value="cod" checked required> Thanh toán khi nhận hàng (COD)</label></fieldset>
-        <button class="btn btn-shop" type="submit">Xác nhận đơn mô phỏng</button>
+        <button class="btn btn-shop" type="submit">Xác nhận đặt hàng</button>
     </form>
 </section>
 <aside class="order-panel checkout-summary">

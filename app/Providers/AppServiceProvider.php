@@ -39,7 +39,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('partials.store-header', function ($view) {
-            $view->with('menuCategories', Category::whereNull('parent_id')->with('children')->orderBy('name')->get());
+            $view->with('menuCategories', Category::visibleInStorefront()->whereNull('parent_id')
+                ->with(['children' => fn ($children) => $children->whereHas('products', fn ($products) => $products->visibleInCatalog())->orderBy('name')])
+                ->orderBy('name')->get());
         });
     }
 }

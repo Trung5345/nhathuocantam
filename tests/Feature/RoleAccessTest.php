@@ -100,10 +100,11 @@ class RoleAccessTest extends TestCase
             ->assertSee('workspace-sidebar')->assertDontSee('id="customer-menu"', false);
     }
 
-    public function test_shared_work_profile_saves_details_without_changing_account_identity(): void
+    public function test_work_profiles_are_read_only_and_admin_updates_preserve_account_identity(): void
     {
         $this->seed(DemoAccountSeeder::class);
         $customer = User::where('role', 'user')->firstOrFail();
+        $admin = User::where('role', 'admin')->firstOrFail();
         $details = [
             'name' => 'Tài khoản ca sáng',
             'phone' => '0901234567',
@@ -117,15 +118,22 @@ class RoleAccessTest extends TestCase
             $code = sprintf('%s-%05d', $prefix, $account->id);
             $this->actingAs($account)->get(route('profile.show'))
                 ->assertOk()->assertViewIs('account.work-profile')->assertSee('Thông tin công việc')
-                ->assertSee($account->email)->assertSee($code);
-            $this->patch(route('profile.update'), array_replace($details, ['work_extension' => 'abc']))
+                ->assertSee($account->email)->assertSee($code)->assertDontSee('Lưu hồ sơ');
+            $this->patch(route('profile.update'), $details)->assertForbidden();
+            $this->patch(route('admin.accounts.profile.update', $account), $details)->assertForbidden();
+
+            $this->actingAs($admin)->get(route('admin.accounts.index'))->assertOk()
+                ->assertSee(route('admin.accounts.profile.edit', $account));
+            $this->get(route('admin.accounts.profile.edit', $account))->assertOk()->assertSee('Lưu hồ sơ');
+            $this->patch(route('admin.accounts.profile.update', $account), array_replace($details, ['work_extension' => 'abc']))
                 ->assertSessionHasErrors('work_extension');
-            $this->patch(route('profile.update'), $details + ['role' => 'admin', 'email' => 'other@example.com'])
+            $this->patch(route('admin.accounts.profile.update', $account), $details + ['role' => 'admin', 'email' => 'other@example.com'])
                 ->assertRedirect()->assertSessionHasNoErrors();
             $this->assertDatabaseHas('users', ['id' => $account->id, 'role' => $role, 'email' => $account->email] + $details);
-            $this->get(route('profile.show'))->assertOk()->assertSee('Kho An Tâm')->assertSee('025');
+            $this->actingAs($account->fresh())->get(route('profile.show'))->assertOk()->assertSee('Kho An Tâm')->assertSee('025');
         }
 
+        $this->actingAs($admin)->patch(route('admin.accounts.profile.update', $customer), $details)->assertForbidden();
         $this->actingAs($customer)->patch(route('profile.update'), $details)->assertRedirect();
         $this->assertNull($customer->fresh()->department);
         $this->get(route('profile.show'))->assertOk()->assertDontSee('Thông tin công việc');

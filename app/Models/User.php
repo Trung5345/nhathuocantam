@@ -26,6 +26,15 @@ class User extends Authenticatable
         return Role::tryFrom($this->role ?? '')?->label() ?? 'Chưa xác định';
     }
 
+    public function workProfilePrefix(): ?string
+    {
+        return match ($this->role) {
+            Role::Staff->value => 'NV',
+            Role::Pharmacist->value => 'DS',
+            default => null,
+        };
+    }
+
     /**
      * The attributes that are mass assignable.
      *

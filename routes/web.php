@@ -59,8 +59,8 @@ Route::post('/dang-xuat', [AuthController::class, 'logout'])->middleware('auth')
 Route::get('/bang-dieu-khien', [DashboardController::class, 'redirectToRole'])->middleware('auth')->name('dashboard');
 Route::middleware('auth')->group(function () {
     Route::get('/ho-so', [ProfileController::class, 'show'])->name('profile.show');
-    Route::patch('/ho-so', [ProfileController::class, 'update'])->name('profile.update');
-    Route::patch('/ho-so/mat-khau', [PasswordController::class, 'change'])->middleware('throttle:8,1')->name('profile.password.update');
+    Route::patch('/ho-so', [ProfileController::class, 'update'])->middleware('role:admin,user')->name('profile.update');
+    Route::patch('/ho-so/mat-khau', [PasswordController::class, 'change'])->middleware(['role:admin,user', 'throttle:8,1'])->name('profile.password.update');
     Route::get('/thong-bao', [WebNotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/thong-bao/da-doc', [WebNotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/thong-bao/{id}/da-doc', [WebNotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
@@ -96,7 +96,9 @@ Route::get('/tu-van/{consultation}/bo-sung/{message}/tep', [ConsultationControll
 Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/', [DashboardController::class, 'admin'])->name('dashboard');
     Route::get('/anh-trang-chu', [HomeSlideController::class, 'index'])->name('home-slides.index');
+    Route::post('/anh-trang-chu', [HomeSlideController::class, 'store'])->name('home-slides.store');
     Route::put('/anh-trang-chu/{slide}', [HomeSlideController::class, 'update'])->name('home-slides.update');
+    Route::delete('/anh-trang-chu/{slide}', [HomeSlideController::class, 'destroy'])->name('home-slides.destroy');
     Route::get('/bao-cao', [DashboardController::class, 'report'])->name('report');
     Route::get('/bao-cao.csv', [DashboardController::class, 'exportRevenue'])->name('report.export');
     Route::resources([
@@ -124,6 +126,8 @@ Route::prefix('quan-tri')->name('admin.')->middleware(['auth', 'role:admin'])->g
     Route::get('/tai-khoan/tao', [AdminAccountController::class, 'create'])->name('accounts.create');
     Route::post('/tai-khoan', [AdminAccountController::class, 'store'])->name('accounts.store');
     Route::patch('/tai-khoan/{account}', [AdminAccountController::class, 'update'])->name('accounts.update');
+    Route::get('/tai-khoan/{account}/ho-so', [AdminAccountController::class, 'editWorkProfile'])->name('accounts.profile.edit');
+    Route::patch('/tai-khoan/{account}/ho-so', [AdminAccountController::class, 'updateWorkProfile'])->name('accounts.profile.update');
     Route::resource('lich-lam-viec', WorkScheduleController::class)->parameters(['lich-lam-viec' => 'shift'])
         ->names('schedule')->except('show');
 });

@@ -76,7 +76,8 @@
                 </section>
             @endforeach
 
-            @if ($product->source_url || $product->information_source_url || $product->price_source_url || $product->health_topic_source_url || $product->image_license)
+            @php($foreignPrice = $product->foreignPriceReference())
+            @if ($product->source_url || $product->information_source_url || $product->price_source_url || $foreignPrice || $product->health_topic_source_url || $product->image_license)
                 <details class="catalog-sources" @if ($showSources ?? false) open @endif>
                     <summary>
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
@@ -97,6 +98,12 @@
                         @endif
                         @if ($product->price_source_url)
                             <li><a href="{{ $product->price_source_url }}" target="_blank" rel="noopener noreferrer">Nguồn giá tham khảo</a></li>
+                        @endif
+                        @if ($foreignPrice)
+                            <li>
+                                <a href="{{ $foreignPrice['source'] }}" target="_blank" rel="noopener noreferrer">Nguồn giá tham khảo nước ngoài</a>
+                                · Đối chiếu ngày {{ config('foreign-drug-prices.checked_on') }}
+                            </li>
                         @endif
                         @if ($product->health_topic && $product->health_topic_source_url)
                             <li><a href="{{ $product->health_topic_source_url }}" target="_blank" rel="noopener noreferrer">Nguồn phân nhóm {{ $product->health_topic }}</a></li>

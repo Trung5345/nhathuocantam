@@ -13,10 +13,12 @@
                 <td class="text-nowrap">{{ $promotion->starts_on->format('d/m/Y') }} đến {{ $promotion->ends_on->format('d/m/Y') }}</td>
                 <td>{{ $promotion->enabled ? 'Bật' : 'Tắt' }}</td>
                 <td><div class="table-actions">
-                    <a class="btn btn-sm btn-outline-shop" href="{{ route('admin.promotions.edit', $promotion) }}">Sửa</a>
-                    <form method="post" action="{{ route('admin.promotions.destroy', $promotion) }}" data-confirm="Xóa mã khuyến mãi này?">
-                        @csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
-                    </form>
+                    @include('partials.record-actions', [
+                        'editUrl' => route('admin.promotions.edit', $promotion),
+                        'deleteUrl' => route('admin.promotions.destroy', $promotion),
+                        'recordName' => 'mã khuyến mãi '.$promotion->code,
+                        'confirmation' => 'Xóa mã khuyến mãi này?',
+                    ])
                 </div></td>
             </tr>
         @empty

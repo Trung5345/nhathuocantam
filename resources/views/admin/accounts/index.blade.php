@@ -13,11 +13,21 @@
 </select><button class="btn btn-outline-shop">Lọc</button></form>
 <div class="table-responsive table-panel">
     <table class="table align-middle mb-0">
-        <thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Phân quyền</th></tr></thead>
+        <thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Hồ sơ</th><th>Phân quyền</th></tr></thead>
         <tbody>
             @foreach ($accounts as $account)
                 <tr>
                     <td>{{ $account->name }}</td><td>{{ $account->email }}</td><td>{{ $account->roleLabel() }}</td>
+                    <td>
+                        @if ($account->workProfilePrefix())
+                            @include('partials.record-actions', [
+                                'editUrl' => route('admin.accounts.profile.edit', $account),
+                                'recordName' => 'hồ sơ '.$account->name,
+                            ])
+                        @else
+                            —
+                        @endif
+                    </td>
                     <td>
                         @can('changeRole', $account)
                             <form class="table-actions" method="post" action="{{ route('admin.accounts.update', $account) }}">

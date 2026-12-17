@@ -52,7 +52,7 @@ class ProductBatchSeeder extends Seeder
                         'lot_number' => $lot,
                         'expires_on' => now('Asia/Ho_Chi_Minh')->addMonths(8)->toDateString(),
                         'quantity' => 24,
-                        'note' => 'Lô, ngày hạn dùng và số lượng mô phỏng cho đồ án.',
+                        'note' => 'Nhập tồn kho ban đầu.',
                     ], $staff->id);
                 }
             }, 3);

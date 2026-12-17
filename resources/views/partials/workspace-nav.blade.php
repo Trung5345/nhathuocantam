@@ -32,8 +32,8 @@
 @endphp
 <nav class="workspace-nav" aria-label="Điều hướng {{ auth()->user()->roleLabel() }}">
     @foreach ($items as [$destination, $pattern, $icon, $label])
-        <a href="{{ route($destination) }}" @if (request()->routeIs($pattern)) aria-current="page" @endif><i class="bi bi-{{ $icon }}" aria-hidden="true"></i>{{ $label }}</a>
+        <a href="{{ route($destination) }}" @if ($operationsWorkspace) title="{{ $label }}" @endif @if (request()->routeIs($pattern)) aria-current="page" @endif><i class="bi bi-{{ $icon }}" aria-hidden="true"></i><span class="workspace-nav-label">{{ $label }}</span></a>
     @endforeach
-    <a href="{{ route('profile.show') }}" @if (request()->routeIs('profile.*')) aria-current="page" @endif><i class="bi bi-person" aria-hidden="true"></i>Hồ sơ cá nhân</a>
-    <a href="{{ route('home') }}"><i class="bi bi-shop" aria-hidden="true"></i>Xem cửa hàng</a>
+    <a href="{{ route('profile.show') }}" @if ($operationsWorkspace) title="Hồ sơ cá nhân" @endif @if (request()->routeIs('profile.*')) aria-current="page" @endif><i class="bi bi-person" aria-hidden="true"></i><span class="workspace-nav-label">Hồ sơ cá nhân</span></a>
+    <a href="{{ route('home') }}" @if ($operationsWorkspace) title="Xem cửa hàng" @endif><i class="bi bi-shop" aria-hidden="true"></i><span class="workspace-nav-label">Xem cửa hàng</span></a>
 </nav>

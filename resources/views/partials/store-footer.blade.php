@@ -7,7 +7,7 @@
             <div><h2>Tài khoản</h2>@auth<a href="{{ route('profile.show') }}">Hồ sơ cá nhân</a>@else<a href="{{ route('login') }}">Đăng nhập</a><a href="{{ route('register') }}">Đăng ký</a>@endauth</div>
         </div>
         <div class="footer-copy">
-            <span>Nhà thuốc An Tâm · Đồ án Laravel · Đặt hàng mô phỏng</span>
+            <span>© {{ now()->year }} Nhà thuốc An Tâm</span>
             <span>Dữ liệu địa chỉ: <a href="https://diachiviet.com/du-lieu-mo/">Địa Chỉ Việt</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
         </div>
     </div>

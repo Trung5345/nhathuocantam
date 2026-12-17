@@ -49,7 +49,7 @@ class SeasonalStockSeeder extends Seeder
                     'lot_number' => 'DEMO-'.Str::ulid(),
                     'expires_on' => now('Asia/Ho_Chi_Minh')->addMonths(8)->toDateString(),
                     'quantity' => 24,
-                    'note' => 'Nhập hàng mô phỏng cho các sản phẩm liên quan trong Góc sức khỏe.',
+                    'note' => 'Bổ sung tồn kho cho danh mục Góc sức khỏe.',
                 ], $staff->id);
             }, 3);
         }

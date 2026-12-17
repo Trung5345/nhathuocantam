@@ -69,6 +69,13 @@ class Consultation extends Model
         };
     }
 
+    public function canRequestInformation(int $pharmacistId): bool
+    {
+        return $this->assigned_to === $pharmacistId
+            && ($this->workflow_status === 'processing'
+                || ($this->workflow_status === 'answered' && $this->reviewed_by === $pharmacistId));
+    }
+
     public function messages(): HasMany
     {
         return $this->hasMany(ConsultationMessage::class);

@@ -53,7 +53,14 @@
             <tr>
                 <td>{{ $batch->lot_number }}</td><td>{{ $batch->expires_on->format('d/m/Y') }}</td><td>{{ $batch->quantity }}</td>
                 <td>{{ $batch->expires_on->toDateString() < $today ? 'Hết hạn' : 'Còn hạn' }}</td>
-                @if ($canPerformWork)<td><a class="btn btn-sm btn-outline-shop text-nowrap" href="{{ route($ops.'.inventory.batches.edit', [$product, $batch]) }}">Sửa lô</a></td>@endif
+                @if ($canPerformWork)
+                    <td>
+                        @include('partials.record-actions', [
+                            'editUrl' => route($ops.'.inventory.batches.edit', [$product, $batch]),
+                            'recordName' => 'lô '.$batch->lot_number,
+                        ])
+                    </td>
+                @endif
             </tr>
         @empty
             <tr><td colspan="{{ $canPerformWork ? 5 : 4 }}">Sản phẩm chưa có lô.</td></tr>

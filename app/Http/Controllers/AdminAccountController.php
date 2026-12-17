@@ -45,6 +45,34 @@ class AdminAccountController extends Controller
         ]);
     }
 
+    public function editWorkProfile(User $account)
+    {
+        $prefix = $account->workProfilePrefix();
+        abort_unless($prefix, 403);
+
+        return view('account.work-profile', ['account' => $account, 'prefix' => $prefix, 'editing' => true]);
+    }
+
+    public function updateWorkProfile(Request $request, User $account)
+    {
+        DB::transaction(function () use ($request, $account) {
+            $target = User::lockForUpdate()->findOrFail($account->id);
+            abort_unless($target->workProfilePrefix(), 403);
+
+            $target->forceFill($request->validate([
+                'name' => ['required', 'string', 'max:100'],
+                'phone' => ['nullable', 'regex:/^0[0-9]{9}$/'],
+                'department' => ['nullable', 'string', 'max:100'],
+                'work_location' => ['nullable', 'string', 'max:120'],
+                'work_extension' => ['nullable', 'regex:/^[0-9]{2,6}$/'],
+            ], [
+                'work_extension.regex' => 'Máy lẻ phải gồm từ 2 đến 6 chữ số.',
+            ]))->save();
+        }, 3);
+
+        return back()->with('success', 'Đã cập nhật hồ sơ.');
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

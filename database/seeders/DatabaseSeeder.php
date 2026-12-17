@@ -45,7 +45,7 @@ class DatabaseSeeder extends Seeder
 
         $categories = [];
         foreach ($catalog as [$name, $image, $products]) {
-            $categories[$image] = Category::firstOrCreate(['name' => $name], ['description' => 'Danh mục sản phẩm mẫu.']);
+            $categories[$image] = Category::firstOrCreate(['name' => $name]);
         }
 
         for ($index = 0; $index < 4; $index++) {
@@ -59,7 +59,7 @@ class DatabaseSeeder extends Seeder
                     'price' => $price,
                     'unit' => $unit,
                     'stock' => $sku === 'AT-010' ? 0 : 20 + $index * 8,
-                    'description' => 'Sản phẩm minh họa dùng trong đồ án. Hình ảnh và giá bán là dữ liệu mô phỏng.',
+                    'description' => '',
                     'image' => 'demo/'.$image,
                 ]);
             }

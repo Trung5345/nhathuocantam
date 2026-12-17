@@ -7,6 +7,7 @@ use App\Enums\ProductType;
 use App\Models\Article;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\HomeSlide;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductPhoto as GalleryPhoto;
@@ -51,14 +52,16 @@ class CatalogController extends Controller
         $offer = $request->boolean('offer');
         $promotion = Promotion::active()->latest('id')->first();
         $visibleProducts = fn ($query) => $query->visibleInCatalog();
-        $categories = Category::withCount(['products' => $visibleProducts])->orderBy('name')->get();
+        $categories = Category::visibleInStorefront()->orderBy('name')->get();
         $activeCategory = $categories->find($category);
+        if ($category && ! $activeCategory) {
+            $activeCategory = Category::find($category);
+        }
         $categoryIds = $activeCategory
             ? $categories->where('parent_id', $category)->pluck('id')->prepend($category)->all() : [$category];
 
         $query = $this->searchProducts($term, $healthGuide)->with('category', 'brand', 'photos')->withSellableStock()
             ->when($category, fn ($query) => $query->whereIn('category_id', $categoryIds))
-            ->when($brandIds, fn ($query) => $query->whereIntegerInRaw('brand_id', $brandIds))
             ->when(! $priceError && ($low !== null || $high !== null), function ($query) use ($low, $high) {
                 $query->where('price_kind', '!=', 'missing')->where('price', '>=', max(1, $low ?? 0));
                 if ($high !== null) {
@@ -78,11 +81,16 @@ class CatalogController extends Controller
             && $low === null && $high === null && $topic === '' && $sort === '' && Paginator::resolveCurrentPage() === 1;
 
         if (! $showSpotlight) {
-            $products = $query->orderBy('id')->paginate(8)->withQueryString();
-            $brands = Brand::whereHas('products', $visibleProducts)->orderBy('name')->get();
+            $brandCounts = (clone $query)->reorder()->whereNotNull('brand_id')
+                ->select('brand_id')->selectRaw('COUNT(*) AS matching_products')
+                ->groupBy('brand_id')->pluck('matching_products', 'brand_id');
+            $brands = Brand::whereIntegerInRaw('id', $brandCounts->keys()->merge($brandIds)->unique()->all())
+                ->orderBy('name')->get();
+            $products = $query->when($brandIds, fn ($query) => $query->whereIntegerInRaw('brand_id', $brandIds))
+                ->orderBy('id')->paginate(8)->withQueryString();
 
             return view('catalog.list', compact('term', 'category', 'brandIds', 'type', 'minimum', 'maximum', 'priceRange',
-                'priceRanges', 'priceError', 'sort', 'topic', 'categories', 'activeCategory', 'brands', 'products', 'offer', 'healthGuide'));
+                'priceRanges', 'priceError', 'sort', 'topic', 'categories', 'activeCategory', 'brands', 'brandCounts', 'products', 'offer', 'healthGuide'));
         }
 
         $available = fn ($query) => $query->visibleInCatalog()->purchasableInStock();
@@ -118,8 +126,12 @@ class CatalogController extends Controller
         $healthProductGroups = $healthProductGroups->map(fn (array $skus) => collect($skus)
             ->map(fn (string $sku) => $healthProducts->get($sku))->filter());
 
+        $bannerDisk = Storage::disk('local');
+        $homeSlides = HomeSlide::orderBy('slide')->get()
+            ->filter(fn (HomeSlide $slide) => $bannerDisk->exists($slide->image_path))->keyBy('slide');
+
         return view('catalog.index', compact('products', 'promotion', 'categories', 'categoryCards', 'bestsellers', 'allRankedBySales',
-            'offers', 'brands', 'articles', 'healthGuides', 'healthProductGroups'));
+            'offers', 'brands', 'articles', 'healthGuides', 'healthProductGroups', 'homeSlides'));
     }
 
     public function suggestions(Request $request)

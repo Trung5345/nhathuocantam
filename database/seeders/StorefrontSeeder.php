@@ -23,8 +23,8 @@ class StorefrontSeeder extends Seeder
         }
 
         if (app()->environment('local')) {
-            Promotion::firstOrCreate(['code' => 'ANTAMDEMO'], [
-                'name' => 'Ưu đãi An Tâm (demo)', 'discount_percent' => 10,
+            Promotion::firstOrCreate(['code' => 'ANTAM10'], [
+                'name' => 'Ưu đãi An Tâm', 'discount_percent' => 10,
                 'starts_on' => today('Asia/Ho_Chi_Minh'), 'ends_on' => today('Asia/Ho_Chi_Minh')->addDays(30), 'enabled' => true,
             ]);
             foreach (Product::where('sku', 'like', 'OBF-%')->where('price_kind', 'simulated')

@@ -13,7 +13,7 @@ enum ProductType: string
     public function label(): string
     {
         return match ($this) {
-            self::Demo => 'Sản phẩm mô phỏng',
+            self::Demo => 'Sản phẩm',
             self::NonDrug => 'Sản phẩm ngoài nhóm thuốc',
             self::OTC => 'Thuốc không kê đơn',
             self::Prescription => 'Thuốc kê đơn',

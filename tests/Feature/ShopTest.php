@@ -17,6 +17,33 @@ class ShopTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_storefront_hides_categories_without_visible_products(): void
+    {
+        $parent = Category::create(['name' => 'Nhóm có sản phẩm']);
+        $emptyParent = Category::create(['name' => 'Nhóm không có ảnh sản phẩm']);
+        $child = $parent->children()->create(['name' => 'Danh mục có sản phẩm']);
+        $parent->children()->create(['name' => 'Danh mục không có sản phẩm']);
+        $hiddenChild = $emptyParent->children()->create(['name' => 'Danh mục chỉ có sản phẩm ẩn']);
+        $product = $child->products()->create([
+            'name' => 'Sản phẩm có ảnh', 'sku' => 'TEST-CATEGORY-VISIBLE',
+            'price' => 15000, 'stock' => 0, 'unit' => 'Hộp', 'description' => '',
+        ]);
+        $hiddenChild->products()->create([
+            'name' => 'Sản phẩm thiếu ảnh', 'sku' => 'TEST-CATEGORY-HIDDEN',
+            'price' => 15000, 'stock' => 1, 'unit' => 'Hộp', 'description' => '',
+        ]);
+        $this->addCatalogPhoto($product);
+
+        $url = route('products.index', ['category' => $parent->id]);
+        $this->get($url)->assertOk()
+            ->assertSee($product->name)
+            ->assertSee('href="'.$url.'"', false)
+            ->assertSee('<option value="'.$child->id.'"', false)
+            ->assertDontSee('Danh mục không có sản phẩm')
+            ->assertDontSee($emptyParent->name)
+            ->assertDontSee($hiddenChild->name);
+    }
+
     public function test_search_handles_vietnamese_and_paginated_results(): void
     {
         $this->seed();
@@ -74,7 +101,9 @@ class ShopTest extends TestCase
             ->assertSee('Dưỡng da mẫu B')->assertSee('Dưỡng da mẫu C')->assertDontSee('Dưỡng da mẫu A')
             ->assertDontSee('Dưỡng da mẫu D')->assertDontSee('Dưỡng da mẫu E')->assertDontSee('Dưỡng da mẫu F');
         $this->get(route('products.index', $filters + ['price_range' => 'under-100k']))->assertOk()
-            ->assertSee('Dưỡng da mẫu A')->assertDontSee('Dưỡng da mẫu B')->assertDontSee('Dưỡng da mẫu F');
+            ->assertSee('Dưỡng da mẫu A')->assertDontSee('Dưỡng da mẫu B')->assertDontSee('Dưỡng da mẫu F')
+            ->assertViewHas('brandCounts', fn ($counts) => $counts->all() === [$brands[0]->id => 1])
+            ->assertViewHas('brands', fn ($options) => $options->pluck('id')->all() === $filters['brand']);
         $this->get(route('products.index', $filters + ['price_range' => 'over-300k']))->assertOk()
             ->assertSee('Dưỡng da mẫu D')->assertDontSee('Dưỡng da mẫu C');
         $this->get(route('products.index', ['brand' => $brands[1]->id, 'min' => 300000, 'max' => 300000, 'price_range' => 'under-100k']))

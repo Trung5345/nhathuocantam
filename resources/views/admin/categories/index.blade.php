@@ -19,10 +19,12 @@
                 <td><a href="{{ route('products.index', ['category' => $category->id]) }}">{{ $category->name }}</a>@if ($category->parent)<small class="d-block text-secondary">{{ $category->parent->name }}</small>@endif</td>
                 <td>{{ $category->description }}</td><td>{{ $category->products_count }}</td>
                 <td><div class="table-actions">
-                    <a class="btn btn-sm btn-outline-shop" href="{{ route('admin.categories.edit', $category) }}">Sửa</a>
-                    <form method="post" action="{{ route('admin.categories.destroy', $category) }}" data-confirm="Xóa danh mục này?">
-                        @csrf @method('DELETE') <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                    </form>
+                    @include('partials.record-actions', [
+                        'editUrl' => route('admin.categories.edit', $category),
+                        'deleteUrl' => route('admin.categories.destroy', $category),
+                        'recordName' => 'danh mục '.$category->name,
+                        'confirmation' => 'Xóa danh mục này?',
+                    ])
                 </div></td>
             </tr>
         @empty

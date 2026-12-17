@@ -83,7 +83,7 @@
             </ul>
         @endif
         @if ($order->returnRequest->refund_amount !== null)
-            <p class="mb-1">Hoàn tiền mô phỏng {{ number_format($order->returnRequest->refund_amount, 0, ',', '.') }} đ</p>
+            <p class="mb-1">Số tiền hoàn đã ghi nhận {{ number_format($order->returnRequest->refund_amount, 0, ',', '.') }} đ</p>
         @endif
         @if ($order->returnRequest->resolution)<p class="mb-0">{{ $order->returnRequest->resolution }}</p>@endif
     </section>
